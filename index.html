@@ -394,11 +394,12 @@ bar();
   const io=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting){en.target.classList.add("in");io.unobserve(en.target)}}),{threshold:.12});
   els.forEach(el=>io.observe(el));
 })();
+const API_BASE="https://YOUR-WORKER.workers.dev";
 async function dl(file){
   if(!ready||!user){$("login").hidden=false;return}
   try{
     const t=await user.getIdToken();
-    const r=await fetch("/api/link",{method:"POST",headers:{Authorization:"Bearer "+t,"Content-Type":"application/json"},body:JSON.stringify({file})});
+    const r=await fetch(API_BASE+"/api/link",{method:"POST",headers:{Authorization:"Bearer "+t,"Content-Type":"application/json"},body:JSON.stringify({file})});
     if(!r.ok){alert(r.status===403?"このプランでは取得できません":"取得に失敗しました");return}
     const d=await r.json();location.href=d.url;
   }catch(e){alert("取得に失敗しました")}
