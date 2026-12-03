@@ -1,0 +1,205 @@
+
+const API_BASE="https://minecraft-server.yuina070788.workers.dev";
+let iconUrl=null;
+const CATS={basic:["基本","var(--c-basic)"],item:["アイテム","var(--c-item)"],world:["ワールド","var(--c-world)"],move:["移動・探索","var(--c-move)"],build:["建築","var(--c-build)"],system:["システム","var(--c-system)"]};
+let DATA=[];
+let EXPL={};
+const NONE="このコマンドには、切り替えて使うオプションはありません。書式の < > は必須の値、[ ] は省略できる値です。使用例の値を入れ替えて使います。";
+function ek(r){return r[1]==="scoreboard"?(r[2].includes("目標")?"scoreboard-obj":"scoreboard-pl"):r[1]}
+function explain(r){
+  const s=EXPL[ek(r)];
+  const body=s?"<dl>"+s.split("|").map(x=>{const i=x.indexOf("=");return `<dt>${esc(x.slice(0,i))}</dt><dd>${esc(x.slice(i+1))}</dd>`}).join("")+"</dl>":`<p class="ex-note">${esc(NONE)}</p>`;
+  return `<details class="exp"><summary>説明</summary>${body}</details>`;
+}
+const $=id=>document.getElementById(id);
+let cat="all";let saved=new Set();try{saved=new Set(JSON.parse(localStorage.getItem("mc_saved")||"[]"))}catch(_){}
+function esc(s){return s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function chips(){
+  const items=[["all","すべて"],["saved","★ 保存済み"],...Object.entries(CATS).map(([k,v])=>[k,v[0]])];
+  $("chips").innerHTML=items.map(([k,l])=>`<button class="chip" data-k="${k}" aria-pressed="${k===cat}">${l}</button>`).join("");
+}
+function render(){
+  if(!DATA.length){$("count").textContent="読み込み中…";$("list").innerHTML="";return}
+  const q=$("q").value.trim().toLowerCase();
+  const rows=DATA.filter(r=>(cat==="all"||(cat==="saved"?saved.has(r[1]):r[0]===cat))&&(!q||r.slice(1).join(" ").toLowerCase().includes(q)));
+  $("count").textContent=rows.length+" 件のコマンド";
+  $("list").innerHTML=rows.length?rows.map(r=>`
+  <article class="cmd" style="--cat:${CATS[r[0]][1]}">
+    <h2>/${esc(r[1])} <span>${CATS[r[0]][0]}</span><button class="star" data-id="${esc(r[1])}" aria-pressed="${saved.has(r[1])}">${saved.has(r[1])?"★ 保存済み":"☆ 保存"}</button></h2>
+    <p><strong>${esc(r[2])}</strong>　${esc(r[3])}</p>
+    <code class="syntax">${esc(r[4])}</code>
+    ${explain(r)}<details open><summary>使用例</summary>
+      <div class="ex"><code class="syntax">${esc(r[5])}</code><button class="copy" data-c="${esc(r[5])}">コピー</button></div>
+      <p class="ex-note">${esc(r[6])}</p>
+    </details>
+  </article>`).join(""):`<div class="empty">見つかりませんでした。別のキーワードで検索するか、カテゴリを「すべて」に戻してください。</div>`;
+}
+$("chips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;cat=b.dataset.k;chips();render()});
+function suggest(){
+  const v=$("q").value.trim().toLowerCase(),box=$("sugg");
+  if(!v){box.hidden=true;return}
+  const names=[...new Set(DATA.map(r=>r[1]))],lc=n=>n.toLowerCase();
+  const a=names.filter(n=>lc(n).startsWith(v)).sort((x,y)=>x.length-y.length);
+  const b=names.filter(n=>!lc(n).startsWith(v)&&lc(n).includes(v));
+  const list=[...a,...b].filter(n=>lc(n)!==v).slice(0,8);
+  if(!list.length){box.hidden=true;return}
+  box.innerHTML='<li class="hd">もしかして</li>'+list.map(n=>`<li role="option" data-n="${esc(n)}">/${esc(n)}<span>${esc(DATA.find(r=>r[1]===n)[2])}</span></li>`).join("");
+  box.hidden=false;
+}
+$("q").addEventListener("input",()=>{$("qc").hidden=!$("q").value;render();suggest()});
+$("q").addEventListener("focus",suggest);
+$("q").addEventListener("blur",()=>setTimeout(()=>{$("sugg").hidden=true},150));
+$("q").addEventListener("keydown",e=>{if(e.key==="Escape")$("sugg").hidden=true});
+$("sugg").addEventListener("mousedown",e=>e.preventDefault());
+$("sugg").addEventListener("click",e=>{const li=e.target.closest("[data-n]");if(!li)return;$("q").value=li.dataset.n;$("qc").hidden=false;$("sugg").hidden=true;render();$("q").blur()});
+$("q").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();e.target.blur()}});
+$("qc").addEventListener("click",()=>{$("q").value="";$("qc").hidden=true;render();$("q").focus()});
+$("list").addEventListener("click",async e=>{
+  const b=e.target.closest(".copy");if(!b)return;
+  let ok=false;
+  try{await navigator.clipboard.writeText(b.dataset.c);ok=true}catch(_){
+    const t=document.createElement("textarea");t.value=b.dataset.c;document.body.appendChild(t);t.select();
+    try{ok=document.execCommand("copy")}catch(_){}t.remove();
+  }
+  b.textContent=ok?"コピーしました":"失敗";b.classList.toggle("done",ok);
+  setTimeout(()=>{b.textContent="コピー";b.classList.remove("done")},1400);
+});
+chips();render();loadCommands();
+function openViewer(){$("viewer").hidden=false;document.body.style.overflow="hidden";$("viewer").scrollTop=0}
+function closeViewer(){$("viewer").hidden=true;document.body.style.overflow=""}
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("viewer").hidden)closeViewer()});
+// ===== Firebase（firebaseConfig を自分のプロジェクトの値に置き換えてください）=====
+const firebaseConfig={apiKey:"AIzaSyAeJIk4SMi2wXUacRvDGC-7pmO92wdBfV4",authDomain:"commandler.firebaseapp.com",projectId:"commandler",storageBucket:"commandler.firebasestorage.app",messagingSenderId:"210591515043",appId:"1:210591515043:web:bf93baf77819f24b0f5a16"};
+const PROVIDERS={
+  google:()=>new firebase.auth.GoogleAuthProvider(),
+  github:()=>new firebase.auth.GithubAuthProvider(),
+  microsoft:()=>new firebase.auth.OAuthProvider("microsoft.com"),
+  x:()=>new firebase.auth.TwitterAuthProvider()
+  // Yahoo を追加するとき： yahoo:()=>new firebase.auth.OAuthProvider("yahoo.com"), と、ログイン画面に data-p="yahoo" のボタンを1つ足す
+};
+let auth=null,db=null,user=null;
+const ready=!!(window.firebase&&firebaseConfig.apiKey);
+function persist(){
+  try{localStorage.setItem("mc_saved",JSON.stringify([...saved]))}catch(_){}
+  if(user&&db)db.doc("users/"+user.uid).set({saved:[...saved]},{merge:true}).catch(console.error);
+}
+function onUser(u){
+  user=u;iconUrl=null;bar();loadMe();
+  if(u)db.doc("users/"+u.uid).get().then(s=>{((s.data()||{}).saved||[]).forEach(x=>saved.add(x));persist();render()}).catch(console.error);
+}
+if(ready){try{firebase.initializeApp(firebaseConfig);auth=firebase.auth();db=firebase.firestore();auth.onAuthStateChanged(onUser)}catch(e){console.error(e)}}
+$("login").addEventListener("click",e=>{
+  if(e.target===$("login")||e.target.id==="lc"){$("login").hidden=true;return}
+  const b=e.target.closest("[data-p]");if(!b)return;
+  if(!ready){$("lmsg").textContent="Firebaseの設定が未入力です。firebaseConfig に値を入れてください。";return}
+  auth.signInWithPopup(PROVIDERS[b.dataset.p]()).then(()=>{$("login").hidden=true}).catch(err=>{$("lmsg").textContent="ログインに失敗しました："+err.code});
+});
+$("list").addEventListener("click",e=>{
+  const s=e.target.closest(".star");if(!s)return;
+  const id=s.dataset.id;saved.has(id)?saved.delete(id):saved.add(id);persist();render();
+});
+bar();
+(function(){
+  const els=document.querySelectorAll(".plans h2,.plans>p,.plan");
+  if(!("IntersectionObserver" in window)||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  els.forEach((el,i)=>{el.classList.add("reveal");el.style.transitionDelay=Math.min(i,7)*90+"ms"});
+  const io=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting){en.target.classList.add("in");io.unobserve(en.target)}}),{threshold:.12});
+  els.forEach(el=>io.observe(el));
+})();
+function loadCommands(){
+  fetch(API_BASE+"/api/commands").then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{DATA=j.data;EXPL=j.expl;render()}).catch(()=>{$("count").textContent="";$("list").innerHTML='<div class="empty">コマンドを読み込めませんでした。時間をおいて、もう一度開いてください。</div>'});
+}
+
+// ===== API呼び出し・アイコン・メニュー =====
+async function api(path,opt={}){
+  const t=await user.getIdToken();
+  return fetch(API_BASE+path,{...opt,headers:{Authorization:"Bearer "+t,...(opt.headers||{})}});
+}
+async function loadMe(){
+  if(!user)return;
+  try{const r=await api("/api/me");if(r.ok){iconUrl=(await r.json()).icon||null;bar()}}catch(_){}
+}
+function bar(){
+  const av=user?`<button class="avatar" id="av" aria-label="メニュー" aria-haspopup="menu">${iconUrl?`<img src="${esc(iconUrl)}" alt="">`:esc((user.displayName||"?").slice(0,1).toUpperCase())}</button><div class="menu" id="menu" role="menu" hidden><div class="menu-name">${esc(user.displayName||"ログイン中")}</div><button role="menuitem" data-m="icon">アイコンを変更</button><button role="menuitem" data-m="settings">設定</button><button role="menuitem" data-m="logout">ログアウト</button></div>`:"";
+  $("authbar").innerHTML=`<div class="left">${av}</div>`+(user?"":`<span>ログインで保存を同期</span><button class="bk" id="li">ログイン</button>`);
+}
+$("authbar").addEventListener("click",e=>{
+  if(e.target.id==="li"){$("login").hidden=false;return}
+  if(e.target.closest("#av")){$("menu").hidden=!$("menu").hidden;return}
+  const m=e.target.closest("[data-m]");if(!m)return;
+  $("menu").hidden=true;
+  if(m.dataset.m==="icon")$("iconfile").click();
+  if(m.dataset.m==="settings")openSettings();
+  if(m.dataset.m==="logout"&&auth)auth.signOut();
+});
+document.addEventListener("click",e=>{const mn=$("menu");if(mn&&!mn.hidden&&!e.target.closest(".left"))mn.hidden=true});
+$("iconfile").addEventListener("change",async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f||!user)return;
+  try{
+    const bmp=await createImageBitmap(f);
+    const c=document.createElement("canvas");c.width=c.height=256;
+    const s=Math.min(bmp.width,bmp.height);
+    c.getContext("2d").drawImage(bmp,(bmp.width-s)/2,(bmp.height-s)/2,s,s,0,0,256,256);
+    const blob=await new Promise(r=>c.toBlob(r,"image/png"));
+    const r=await api("/api/icon",{method:"POST",headers:{"Content-Type":"image/png"},body:blob});
+    if(!r.ok)throw 0;
+    iconUrl=(await r.json()).icon;bar();if(!$("settings").hidden)renderSettings();
+  }catch(_){alert("アイコンを変更できませんでした")}
+});
+
+// ===== リンク発行（取得ボタン） =====
+let linkTimer=null;
+async function dl(file){
+  if(!ready||!user){$("login").hidden=false;return}
+  try{
+    const r=await api("/api/link",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({file})});
+    if(!r.ok){alert(r.status===403?"このプランでは取得できません":"リンクを発行できませんでした");return}
+    const d=await r.json();showLink(d.url,d.expiresAt,file);
+  }catch(e){alert("リンクを発行できませんでした")}
+}
+function showLink(url,exp,file){
+  $("linkm").hidden=false;clearInterval(linkTimer);
+  const tick=()=>{
+    const left=Math.max(0,exp-Math.floor(Date.now()/1000));
+    $("linkbody").innerHTML=left>0?`<p>リンクを発行しました。<br>残り <b>${left}</b> 秒で無効になります。</p><a class="bk" href="${esc(url)}">${esc(file)} をダウンロード</a>`:`<p>リンクの期限が切れました。もう一度取得してください。</p>`;
+    if(left<=0)clearInterval(linkTimer);
+  };
+  tick();linkTimer=setInterval(tick,1000);
+}
+$("linkm").addEventListener("click",e=>{if(e.target===$("linkm")||e.target.id==="linkclose"){$("linkm").hidden=true;clearInterval(linkTimer)}});
+
+// ===== 設定（画面全体を覆う） =====
+let S={theme:"auto",size:"1",motion:"on"};
+try{Object.assign(S,JSON.parse(localStorage.getItem("mc_settings")||"{}"))}catch(_){}
+const OPTS={theme:[["auto","自動"],["light","ライト"],["dark","ダーク"]],size:[["0.9","小"],["1","標準"],["1.15","大"]],motion:[["on","あり"],["off","なし"]]};
+function applySettings(){
+  const r=document.documentElement;
+  if(S.theme==="auto")r.removeAttribute("data-theme");else r.setAttribute("data-theme",S.theme);
+  document.body.style.zoom=S.size;
+  r.classList.toggle("no-motion",S.motion==="off");
+}
+function saveS(){try{localStorage.setItem("mc_settings",JSON.stringify(S))}catch(_){}applySettings()}
+function renderSettings(){
+  const seg=(k,l)=>`<div class="set-row"><div>${l}</div><div class="seg">${OPTS[k].map(([v,t])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${S[k]===v}">${t}</button>`).join("")}</div></div>`;
+  $("setbody").innerHTML=`<h3>表示</h3>${seg("theme","テーマ")}${seg("size","文字の大きさ")}${seg("motion","アニメーション")}
+  <h3>アカウント</h3>
+  <div class="set-row"><div class="who">${iconUrl?`<img src="${esc(iconUrl)}" alt="">`:""}<span>${esc(user?(user.displayName||"ログイン中"):"")}</span></div></div>
+  <div class="set-row"><button class="bk" data-a="icon">アイコンを変更</button><button class="bk" data-a="delicon">アイコンを削除</button></div>
+  <h3>データ</h3>
+  <div class="set-row"><button class="bk" data-a="clearsaved">保存したコマンドをすべて削除</button></div>
+  <div class="set-row"><button class="bk" data-a="logout">ログアウト</button></div>`;
+}
+function openSettings(){renderSettings();$("settings").hidden=false;document.body.style.overflow="hidden"}
+function closeSettings(){$("settings").hidden=true;document.body.style.overflow=""}
+$("settings").addEventListener("click",async e=>{
+  if(e.target.id==="setclose"){closeSettings();return}
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.k){S[b.dataset.k]=b.dataset.v;saveS();renderSettings();return}
+  const a=b.dataset.a;
+  if(a==="icon")$("iconfile").click();
+  if(a==="delicon"&&user){try{const r=await api("/api/icon",{method:"DELETE"});if(r.ok){iconUrl=null;bar();renderSettings()}}catch(_){alert("削除できませんでした")}}
+  if(a==="clearsaved"&&confirm("保存したコマンドをすべて削除しますか？")){saved.clear();persist();render()}
+  if(a==="logout"&&auth){closeSettings();auth.signOut()}
+});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("settings").hidden)closeSettings()});
+applySettings();
