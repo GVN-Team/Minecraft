@@ -178,3 +178,6 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
 a.bk{display:block;text-align:center;text-decoration:none;margin-top:12px}
 .no-motion *{transition:none!important;animation:none!important}
 .no-motion .reveal{opacity:1!important;transform:none!important}
+
+.authbar{justify-content:flex-end}
+.menu{left:auto;right:0}

@@ -27,7 +27,7 @@
   <h2>プラン</h2>
   <p>上位プランは下位プランの内容をすべて含みます。</p>
   <div class="grid">
-    <div class="plan free"><h3>COPPER</h3><div class="price">Free</div><ul><li>全コマンドの一覧・検索</li><li>使用例のワンタップコピー</li><li>カテゴリ別の絞り込み</li><li>ライト／ダーク表示に対応</li><li>お試しワールド（コマンド12個入り）</li></ul><button class="view" onclick="openViewer()">view</button><button class="view dl" onclick="dl('copper-sample.mcworld')">お試しワールドを取得</button></div>
+    <div class="plan free"><h3>COPPER</h3><div class="price">Free</div><ul><li>全コマンドの一覧・検索</li><li>使用例のワンタップコピー</li><li>カテゴリ別の絞り込み</li><li>ライト／ダーク表示に対応</li><li>お試しワールド（コマンド12個入り）</li></ul><button class="view" onclick="openViewer()">view</button><button class="view dl" onclick="dl('copper-sample.mcworld',this)">お試しワールドを取得</button></div>
     <div class="plan iron"><h3>IRON</h3><div class="price">月/¥300<small> 仮</small></div><p class="inc">COPPERの内容を含む</p><ul><li>executeの使い方ガイド</li><li>サブコマンド早見表</li><li>ターゲットセレクタ（@a @e @p @s）の解説</li><li>よくあるエラーと直し方</li></ul><button disabled>準備中</button></div>
     <div class="plan gold"><h3>GOLD</h3><div class="price">月/¥700<small> 仮</small></div><p class="inc">IRONの内容を含む</p><ul><li>executeを使った実用コマンド50個</li><li>1つにつき最大10コマンド</li><li>建築・戦闘・ミニゲーム・便利系に分類</li><li>1つずつ動作の解説つき</li><li>ワンタップでコピー</li></ul><button disabled>準備中</button></div>
     <div class="plan dia"><h3>DIAMOND</h3><div class="price">月/¥1,200<small> 仮</small></div><p class="inc">GOLDの内容を含む</p><ul><li>GOLDのコマンドを設定済みのmcworldをダウンロード</li><li>ワールドの開き方ガイド</li><li>何度でも再ダウンロード</li><li>対応バージョンを明記</li></ul><button disabled>準備中</button></div>
@@ -37,7 +37,6 @@
   <p class="note">料金は仮の金額です。決済とダウンロードの機能はまだなく、「準備中」のプランは表示のみです。</p>
 </section>
 <input type="file" id="iconfile" accept="image/*" hidden>
-<div class="login" id="linkm" hidden role="dialog" aria-label="ダウンロードリンク"><div class="login-box"><h2>ダウンロード</h2><div id="linkbody"></div><button class="bk" id="linkclose" style="margin-top:12px">閉じる</button></div></div>
 <div class="settings" id="settings" hidden role="dialog" aria-label="設定"><div class="set-top"><button class="bk" id="setclose">← 戻る</button><strong>設定</strong></div><div class="set-body" id="setbody"></div></div>
 <div class="login" id="login" hidden role="dialog" aria-label="ログイン"><div class="login-box"><h2>ログイン</h2><button class="bk" data-p="google">Googleでログイン</button><button class="bk" data-p="github">GitHubでログイン</button><button class="bk" data-p="microsoft">Microsoftでログイン</button><button class="bk" data-p="x">Xでログイン</button><button class="bk" id="lc">閉じる</button><p id="lmsg">ログインすると、保存したコマンドがアカウントに同期されます。</p></div></div>
 <div class="viewer" id="viewer" hidden role="dialog" aria-label="コマンド一覧"><div class="viewer-top"><strong>コマンド一覧</strong><button class="close" onclick="closeViewer()">閉じる</button></div><div class="bar"><div class="bar-in">

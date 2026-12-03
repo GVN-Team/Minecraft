@@ -148,25 +148,6 @@ $("iconfile").addEventListener("change",async e=>{
 });
 
 // ===== リンク発行（取得ボタン） =====
-let linkTimer=null;
-async function dl(file){
-  if(!ready||!user){$("login").hidden=false;return}
-  try{
-    const r=await api("/api/link",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({file})});
-    if(!r.ok){alert(r.status===403?"このプランでは取得できません":"リンクを発行できませんでした");return}
-    const d=await r.json();showLink(d.url,d.expiresAt,file);
-  }catch(e){alert("リンクを発行できませんでした")}
-}
-function showLink(url,exp,file){
-  $("linkm").hidden=false;clearInterval(linkTimer);
-  const tick=()=>{
-    const left=Math.max(0,exp-Math.floor(Date.now()/1000));
-    $("linkbody").innerHTML=left>0?`<p>リンクを発行しました。<br>残り <b>${left}</b> 秒で無効になります。</p><a class="bk" href="${esc(url)}">${esc(file)} をダウンロード</a>`:`<p>リンクの期限が切れました。もう一度取得してください。</p>`;
-    if(left<=0)clearInterval(linkTimer);
-  };
-  tick();linkTimer=setInterval(tick,1000);
-}
-$("linkm").addEventListener("click",e=>{if(e.target===$("linkm")||e.target.id==="linkclose"){$("linkm").hidden=true;clearInterval(linkTimer)}});
 
 // ===== 設定（画面全体を覆う） =====
 let S={theme:"auto",size:"1",motion:"on"};
@@ -203,3 +184,19 @@ $("settings").addEventListener("click",async e=>{
 });
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("settings").hidden)closeSettings()});
 applySettings();
+
+// ===== ダウンロード：リンクを発行して、そのままダウンロード開始（確認なし） =====
+let dlBusy=false;
+async function dl(file,btn){
+  if(!ready||!user){$("login").hidden=false;return}
+  if(dlBusy)return;dlBusy=true;
+  const label=btn?btn.textContent:"";if(btn)btn.textContent="発行中…";
+  try{
+    const r=await api("/api/link",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({file})});
+    if(r.status===404){alert("ファイルがまだ用意されていません");return}
+    if(r.status===403){alert("このプランでは取得できません");return}
+    if(!r.ok){alert("リンクを発行できませんでした");return}
+    location.href=(await r.json()).url;
+  }catch(e){alert("リンクを発行できませんでした")}
+  finally{dlBusy=false;if(btn)btn.textContent=label}
+}
