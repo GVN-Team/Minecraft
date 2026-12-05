@@ -1,6 +1,7 @@
 
 const API_BASE="https://minecraft-server.yuina070788.workers.dev";
 let iconUrl=null;
+function flag(on){return `<svg class="flag" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z" fill="${on?"currentColor":"none"}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`}
 const CATS={basic:["基本","var(--c-basic)"],item:["アイテム","var(--c-item)"],world:["ワールド","var(--c-world)"],move:["移動・探索","var(--c-move)"],build:["建築","var(--c-build)"],system:["システム","var(--c-system)"]};
 let DATA=[];
 let EXPL={};
@@ -15,7 +16,7 @@ const $=id=>document.getElementById(id);
 let cat="all";let saved=new Set();try{saved=new Set(JSON.parse(localStorage.getItem("mc_saved")||"[]"))}catch(_){}
 function esc(s){return s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 function chips(){
-  const items=[["all","すべて"],["saved","★ 保存済み"],...Object.entries(CATS).map(([k,v])=>[k,v[0]])];
+  const items=[["all","すべて"],["saved",flag(false)+"<span>保存済み</span>"],...Object.entries(CATS).map(([k,v])=>[k,v[0]])];
   $("chips").innerHTML=items.map(([k,l])=>`<button class="chip" data-k="${k}" aria-pressed="${k===cat}">${l}</button>`).join("");
 }
 function render(){
@@ -25,7 +26,7 @@ function render(){
   $("count").textContent=rows.length+" 件のコマンド";
   $("list").innerHTML=rows.length?rows.map(r=>`
   <article class="cmd" style="--cat:${CATS[r[0]][1]}">
-    <h2>/${esc(r[1])} <span>${CATS[r[0]][0]}</span><button class="star" data-id="${esc(r[1])}" aria-pressed="${saved.has(r[1])}">${saved.has(r[1])?"★ 保存済み":"☆ 保存"}</button></h2>
+    <h2>/${esc(r[1])} <span>${CATS[r[0]][0]}</span><button class="star" data-id="${esc(r[1])}" aria-pressed="${saved.has(r[1])}">${flag(saved.has(r[1]))}<span>${saved.has(r[1])?"保存済み":"保存"}</span></button></h2>
     <p><strong>${esc(r[2])}</strong>　${esc(r[3])}</p>
     <code class="syntax">${esc(r[4])}</code>
     ${explain(r)}<details open><summary>使用例</summary>
@@ -81,18 +82,22 @@ let auth=null,db=null,user=null;
 const ready=!!(window.firebase&&firebaseConfig.apiKey);
 function persist(){
   try{localStorage.setItem("mc_saved",JSON.stringify([...saved]))}catch(_){}
-  if(user&&db)db.doc("users/"+user.uid).set({saved:[...saved]},{merge:true}).catch(console.error);
+  if(user&&db)db.doc("users/"+user.uid).set({saved:[...saved]},{merge:true}).catch(e=>{console.error(e);if(!persist.w){persist.w=1;alert("Firebaseに保存できませんでした。Firestoreのデータベースとルールの設定を確認してください")}});
 }
 function onUser(u){
   user=u;iconUrl=null;bar();loadMe();
   if(u)db.doc("users/"+u.uid).get().then(s=>{((s.data()||{}).saved||[]).forEach(x=>saved.add(x));persist();render()}).catch(console.error);
 }
-if(ready){try{firebase.initializeApp(firebaseConfig);auth=firebase.auth();db=firebase.firestore();auth.onAuthStateChanged(onUser)}catch(e){console.error(e)}}
+if(ready){try{firebase.initializeApp(firebaseConfig);auth=firebase.auth();db=firebase.firestore();auth.onAuthStateChanged(onUser);auth.getRedirectResult().catch(e=>console.error(e))}catch(e){console.error(e)}}
 $("login").addEventListener("click",e=>{
   if(e.target===$("login")||e.target.id==="lc"){$("login").hidden=true;return}
   const b=e.target.closest("[data-p]");if(!b)return;
   if(!ready){$("lmsg").textContent="Firebaseの設定が未入力です。firebaseConfig に値を入れてください。";return}
-  auth.signInWithPopup(PROVIDERS[b.dataset.p]()).then(()=>{$("login").hidden=true}).catch(err=>{$("lmsg").textContent="ログインに失敗しました："+err.code});
+  const prov=PROVIDERS[b.dataset.p]();
+  auth.signInWithPopup(prov).then(()=>{$("login").hidden=true}).catch(err=>{
+    if(["auth/popup-blocked","auth/operation-not-supported-in-this-environment","auth/web-storage-unsupported"].includes(err.code))return auth.signInWithRedirect(prov);
+    $("lmsg").textContent="ログインに失敗しました："+err.code;
+  });
 });
 $("list").addEventListener("click",e=>{
   const s=e.target.closest(".star");if(!s)return;
