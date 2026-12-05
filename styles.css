@@ -186,3 +186,26 @@ a.bk{display:block;text-align:center;text-decoration:none;margin-top:12px}
 .flag{width:16px;height:16px;flex:none}
 
 .set-input{flex:1;min-width:0;font:inherit;font-size:16px;padding:9px 12px;border:2px solid var(--line);background:var(--surface);color:var(--ink);border-radius:0}
+.login-box .set-input{display:block;width:100%;margin:6px 0}
+.login-box .or{font-size:12.5px;color:var(--muted);margin:12px 0 4px;text-align:center}
+.hint{flex-basis:100%;font-size:12.5px;color:var(--muted)}
+
+/* 設定画面（グループごとのカード、各行は「ラベル → 操作」の縦並び） */
+.set-body{max-width:560px}
+.card{background:var(--surface);box-shadow:inset 0 0 0 2px var(--line);padding:16px 16px 6px;margin:0 0 16px}
+.card h3{font-family:var(--px);font-weight:400;font-size:18px;color:var(--ink);margin:0 0 12px}
+.srow{padding:12px 0;border-top:1px solid var(--line)}
+.card h3+.srow{border-top:0;padding-top:0}
+.slabel{font-size:13px;color:var(--muted);margin:0 0 8px}
+.line{display:flex;gap:8px;align-items:stretch}
+.line .set-input{flex:1;min-width:0}
+.line .bk{flex:none;min-width:84px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+.seg button{margin:0;padding:11px 6px;font:inherit;font-size:14px;border:2px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+.profile{display:flex;align-items:center;gap:14px;padding:2px 0 16px}
+.profile img,.profile .ph{width:56px;height:56px;object-fit:cover;flex:none}
+.profile .ph{display:grid;place-items:center;background:#3f9a56;color:#000;font-family:var(--px);font-size:26px;border:2px solid #000}
+.pname{font-size:18px;font-weight:700;word-break:break-all}
+.psub{font-size:12.5px;color:var(--muted)}
+.bk.danger{display:block;width:100%;background:#8a3a30;margin:4px 0 28px;box-shadow:inset -3px -3px 0 #5a241d,inset 3px 3px 0 #b85c50}

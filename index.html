@@ -39,7 +39,9 @@
 </section>
 <input type="file" id="iconfile" accept="image/*" hidden>
 <div class="settings" id="settings" hidden role="dialog" aria-label="設定"><div class="set-top"><button class="bk" id="setclose">← 戻る</button><strong>設定</strong></div><div class="set-body" id="setbody"></div></div>
-<div class="login" id="login" hidden role="dialog" aria-label="ログイン"><div class="login-box"><h2>ログイン</h2><button class="bk" data-p="google">Googleでログイン</button><button class="bk" data-p="github">GitHubでログイン</button><button class="bk" data-p="microsoft">Microsoftでログイン</button><button class="bk" data-p="x">Xでログイン</button><button class="bk" id="lc">閉じる</button><p id="lmsg">ログインすると、保存したコマンドがアカウントに同期されます。</p></div></div>
+<div class="login" id="login" hidden role="dialog" aria-label="ログイン"><div class="login-box"><h2>ログイン</h2><button class="bk" data-p="google">Googleでログイン</button><button class="bk" data-p="github">GitHubでログイン</button><button class="bk" data-p="microsoft">Microsoftでログイン</button><button class="bk" data-p="x">Xでログイン</button>
+<div class="or">または、名前とパスワード</div>
+<input id="ln" class="set-input" placeholder="名前" autocomplete="username" maxlength="20"><input id="lp" type="password" class="set-input" placeholder="パスワード" autocomplete="current-password"><button class="bk" id="lgo">名前でログイン</button><button class="bk" id="lc">閉じる</button><p id="lmsg">ログインすると、保存したコマンドがアカウントに同期されます。</p></div></div>
 <div class="viewer" id="viewer" hidden role="dialog" aria-label="コマンド一覧"><div class="viewer-top"><strong>コマンド一覧</strong><button class="close" onclick="closeViewer()">閉じる</button></div><div class="bar"><div class="bar-in">
   <div class="field"><input id="q" type="search" placeholder="コマンド名や用途で検索（例：天気、tp、アイテム）" aria-label="コマンドを検索"><button type="button" class="clear" id="qc" aria-label="入力をすべて消す" hidden>×</button><ul class="sugg" id="sugg" role="listbox" hidden></ul></div>
   <div class="chips" id="chips" role="group" aria-label="カテゴリ"></div>

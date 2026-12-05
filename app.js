@@ -1,6 +1,6 @@
 
 const API_BASE="https://minecraft-server.yuina070788.workers.dev";
-let iconUrl=null,pendingCred=null;
+let iconUrl=null,pendingCred=null,acct={name:"",hasPassword:false};
 function flag(on){return `<svg class="flag" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z" fill="${on?"currentColor":"none"}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`}
 const CATS={basic:["基本","var(--c-basic)"],item:["アイテム","var(--c-item)"],world:["ワールド","var(--c-world)"],move:["移動・探索","var(--c-move)"],build:["建築","var(--c-build)"],system:["システム","var(--c-system)"]};
 let DATA=[];
@@ -130,7 +130,7 @@ async function api(path,opt={}){
 }
 async function loadMe(){
   if(!user)return;
-  try{const r=await api("/api/me");if(r.ok){iconUrl=(await r.json()).icon||null;bar()}}catch(_){}
+  try{const r=await api("/api/me");if(r.ok){const d=await r.json();iconUrl=d.icon||null;acct={name:d.name||"",hasPassword:!!d.hasPassword};bar()}}catch(_){}
 }
 function bar(){
   const av=user?`<button class="avatar" id="av" aria-label="メニュー" aria-haspopup="menu">${iconUrl?`<img src="${esc(iconUrl)}" alt="">`:esc((user.displayName||"?").slice(0,1).toUpperCase())}</button><div class="menu" id="menu" role="menu" hidden><div class="menu-name">${esc(user.displayName||"ログイン中")}</div><button role="menuitem" data-m="icon">アイコンを変更</button><button role="menuitem" data-m="settings">設定</button><button role="menuitem" data-m="logout">ログアウト</button></div>`:"";
@@ -174,15 +174,18 @@ function applySettings(){
 }
 function saveS(){try{localStorage.setItem("mc_settings",JSON.stringify(S))}catch(_){}applySettings()}
 function renderSettings(){
-  const seg=(k,l)=>`<div class="set-row"><div>${l}</div><div class="seg">${OPTS[k].map(([v,t])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${S[k]===v}">${t}</button>`).join("")}</div></div>`;
-  $("setbody").innerHTML=`<h3>表示</h3>${seg("theme","テーマ")}${seg("size","文字の大きさ")}${seg("motion","アニメーション")}
-  <h3>アカウント</h3>
-  <div class="set-row"><div class="who">${iconUrl?`<img src="${esc(iconUrl)}" alt="">`:""}<span>${esc(user?(user.displayName||"ログイン中"):"")}</span></div></div>
-  <div class="set-row"><input id="setname" class="set-input" maxlength="30" aria-label="名前" value="${esc(user?(user.displayName||""):"")}"><button class="bk" data-a="savename">名前を保存</button></div>
-  <div class="set-row"><button class="bk" data-a="icon">アイコンを変更</button><button class="bk" data-a="delicon">アイコンを削除</button></div>
-  <h3>データ</h3>
-  <div class="set-row"><button class="bk" data-a="clearsaved">保存したコマンドをすべて削除</button></div>
-  <div class="set-row"><button class="bk" data-a="logout">ログアウト</button></div>`;
+  const seg=(k,l)=>`<div class="srow"><div class="slabel">${l}</div><div class="seg">${OPTS[k].map(([v,t])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${S[k]===v}">${t}</button>`).join("")}</div></div>`;
+  const raw=((acct.name||(user&&user.displayName))||"").trim(),nm=esc(raw);
+  const who=`<div class="profile">${iconUrl?`<img src="${esc(iconUrl)}" alt="">`:`<div class="ph">${esc((raw||"?").slice(0,1).toUpperCase())}</div>`}<div><div class="pname">${nm||"名前が未設定です"}</div><div class="psub">ログイン中</div></div></div>`;
+  $("setbody").innerHTML=`
+  <section class="card"><h3>アカウント</h3>${who}
+    <div class="srow"><div class="slabel">名前</div><div class="line"><input id="setname" class="set-input" maxlength="20" placeholder="2〜20文字" value="${nm}"><button class="bk" data-a="savename">保存</button></div></div>
+    <div class="srow"><div class="slabel">パスワード${acct.hasPassword?"（設定済み）":""}</div><div class="line"><input id="setpw" type="password" class="set-input" placeholder="10文字以上" autocomplete="new-password"><button class="bk" data-a="savepw">${acct.hasPassword?"変更":"設定"}</button></div><div class="hint">押すと、今のアカウント（Googleなど）でもう一度ログインして確認します。名前とセットで、ログインに使えます。</div></div>
+    <div class="srow"><div class="slabel">アイコン</div><div class="line"><button class="bk" data-a="icon">変更</button><button class="bk" data-a="delicon">削除</button></div></div>
+  </section>
+  <section class="card"><h3>表示</h3>${seg("theme","テーマ")}${seg("size","文字の大きさ")}${seg("motion","アニメーション")}</section>
+  <section class="card"><h3>データ</h3><div class="srow"><div class="slabel">保存したコマンド</div><div class="line"><button class="bk" data-a="clearsaved">すべて削除</button></div></div></section>
+  <button class="bk danger" data-a="logout">ログアウト</button>`;
 }
 function openSettings(){renderSettings();$("settings").hidden=false;document.body.style.overflow="hidden"}
 function closeSettings(){$("settings").hidden=true;document.body.style.overflow=""}
@@ -192,7 +195,30 @@ $("settings").addEventListener("click",async e=>{
   if(b.dataset.k){S[b.dataset.k]=b.dataset.v;saveS();renderSettings();return}
   const a=b.dataset.a;
   if(a==="icon")$("iconfile").click();
-  if(a==="savename"&&user){const v=$("setname").value.trim();if(!v)return;try{await user.updateProfile({displayName:v});bar();renderSettings()}catch(_){alert("名前を変更できませんでした")}}
+  if(a==="savename"&&user){
+    const v=$("setname").value.trim();
+    try{
+      const r=await api("/api/account/name",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:v})});
+      if(r.status===409){alert("その名前はすでに使われています");return}
+      if(!r.ok){alert("名前は2〜20文字で、文字・数字・_ - が使えます");return}
+      await user.updateProfile({displayName:v});acct.name=v;bar();renderSettings();
+    }catch(_){alert("名前を変更できませんでした")}
+  }
+  if(a==="savepw"&&user){
+    const pw=$("setpw").value;
+    if(!acct.name){alert("先に名前を保存してください");return}
+    if(pw.length<10){alert("パスワードは10文字以上にしてください");return}
+    const info=user.providerData[0],key=info&&{"google.com":"google","github.com":"github","microsoft.com":"microsoft","twitter.com":"x"}[info.providerId];
+    if(!key){alert("Googleなどでログインした状態で、もう一度お試しください");return}
+    try{
+      await user.reauthenticateWithPopup(PROVIDERS[key]()); // 今のアカウントで再ログイン。別のアカウントだとここで失敗する
+      await user.getIdToken(true);
+      const r=await api("/api/account/password",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:pw})});
+      if(r.status===403){alert("再ログインの確認が取れませんでした。もう一度お試しください");return}
+      if(!r.ok){alert("パスワードを設定できませんでした");return}
+      $("setpw").value="";acct.hasPassword=true;renderSettings();alert("パスワードを設定しました");
+    }catch(e){alert(e.code==="auth/user-mismatch"?"別のアカウントでログインされたため、変更できません":"再ログインに失敗しました")}
+  }
   if(a==="delicon"&&user){try{const r=await api("/api/icon",{method:"DELETE"});if(r.ok){iconUrl=null;bar();renderSettings()}}catch(_){alert("削除できませんでした")}}
   if(a==="clearsaved"&&confirm("保存したコマンドをすべて削除しますか？")){saved.clear();persist();render()}
   if(a==="logout"&&auth){closeSettings();auth.signOut()}
@@ -215,3 +241,17 @@ async function dl(file,btn){
   }catch(e){alert("リンクを発行できませんでした")}
   finally{dlBusy=false;if(btn)btn.textContent=label}
 }
+
+// ===== 名前とパスワードでログイン =====
+$("lgo").addEventListener("click",async()=>{
+  const name=$("ln").value.trim(),password=$("lp").value;
+  if(!name||!password)return;
+  if(!ready){$("lmsg").textContent="Firebaseの設定が未入力です。";return}
+  try{
+    const r=await fetch(API_BASE+"/api/login/password",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,password})});
+    if(r.status===429){$("lmsg").textContent="失敗が続いたため、15分ほどロックされています。";return}
+    if(!r.ok){$("lmsg").textContent="名前またはパスワードが違います。";return}
+    await auth.signInWithCustomToken((await r.json()).token);
+    $("lp").value="";$("login").hidden=true;
+  }catch(e){$("lmsg").textContent="ログインに失敗しました："+(e.code||"")}
+});
