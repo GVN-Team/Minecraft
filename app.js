@@ -72,9 +72,9 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("viewer").hidden
 // ===== Firebase（firebaseConfig を自分のプロジェクトの値に置き換えてください）=====
 const firebaseConfig={apiKey:"AIzaSyAeJIk4SMi2wXUacRvDGC-7pmO92wdBfV4",authDomain:"commandler.firebaseapp.com",projectId:"commandler",storageBucket:"commandler.firebasestorage.app",messagingSenderId:"210591515043",appId:"1:210591515043:web:bf93baf77819f24b0f5a16"};
 const PROVIDERS={
-  google:()=>new firebase.auth.GoogleAuthProvider(),
+  google:()=>{const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});return p},
   github:()=>new firebase.auth.GithubAuthProvider(),
-  microsoft:()=>new firebase.auth.OAuthProvider("microsoft.com"),
+  microsoft:()=>{const p=new firebase.auth.OAuthProvider("microsoft.com");p.setCustomParameters({prompt:"select_account"});return p},
   x:()=>new firebase.auth.TwitterAuthProvider()
   // Yahoo を追加するとき： yahoo:()=>new firebase.auth.OAuthProvider("yahoo.com"), と、ログイン画面に data-p="yahoo" のボタンを1つ足す
 };
@@ -178,6 +178,7 @@ function renderSettings(){
   $("setbody").innerHTML=`<h3>表示</h3>${seg("theme","テーマ")}${seg("size","文字の大きさ")}${seg("motion","アニメーション")}
   <h3>アカウント</h3>
   <div class="set-row"><div class="who">${iconUrl?`<img src="${esc(iconUrl)}" alt="">`:""}<span>${esc(user?(user.displayName||"ログイン中"):"")}</span></div></div>
+  <div class="set-row"><input id="setname" class="set-input" maxlength="30" aria-label="名前" value="${esc(user?(user.displayName||""):"")}"><button class="bk" data-a="savename">名前を保存</button></div>
   <div class="set-row"><button class="bk" data-a="icon">アイコンを変更</button><button class="bk" data-a="delicon">アイコンを削除</button></div>
   <h3>データ</h3>
   <div class="set-row"><button class="bk" data-a="clearsaved">保存したコマンドをすべて削除</button></div>
@@ -191,6 +192,7 @@ $("settings").addEventListener("click",async e=>{
   if(b.dataset.k){S[b.dataset.k]=b.dataset.v;saveS();renderSettings();return}
   const a=b.dataset.a;
   if(a==="icon")$("iconfile").click();
+  if(a==="savename"&&user){const v=$("setname").value.trim();if(!v)return;try{await user.updateProfile({displayName:v});bar();renderSettings()}catch(_){alert("名前を変更できませんでした")}}
   if(a==="delicon"&&user){try{const r=await api("/api/icon",{method:"DELETE"});if(r.ok){iconUrl=null;bar();renderSettings()}}catch(_){alert("削除できませんでした")}}
   if(a==="clearsaved"&&confirm("保存したコマンドをすべて削除しますか？")){saved.clear();persist();render()}
   if(a==="logout"&&auth){closeSettings();auth.signOut()}

@@ -184,3 +184,5 @@ a.bk{display:block;text-align:center;text-decoration:none;margin-top:12px}
 
 .star,.chip{display:inline-flex;align-items:center;gap:6px}
 .flag{width:16px;height:16px;flex:none}
+
+.set-input{flex:1;min-width:0;font:inherit;font-size:16px;padding:9px 12px;border:2px solid var(--line);background:var(--surface);color:var(--ink);border-radius:0}
