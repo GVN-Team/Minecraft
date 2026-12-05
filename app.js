@@ -1,6 +1,6 @@
 
 const API_BASE="https://minecraft-server.yuina070788.workers.dev";
-let iconUrl=null;
+let iconUrl=null,pendingCred=null;
 function flag(on){return `<svg class="flag" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z" fill="${on?"currentColor":"none"}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`}
 const CATS={basic:["基本","var(--c-basic)"],item:["アイテム","var(--c-item)"],world:["ワールド","var(--c-world)"],move:["移動・探索","var(--c-move)"],build:["建築","var(--c-build)"],system:["システム","var(--c-system)"]};
 let DATA=[];
@@ -94,7 +94,15 @@ $("login").addEventListener("click",e=>{
   const b=e.target.closest("[data-p]");if(!b)return;
   if(!ready){$("lmsg").textContent="Firebaseの設定が未入力です。firebaseConfig に値を入れてください。";return}
   const prov=PROVIDERS[b.dataset.p]();
-  auth.signInWithPopup(prov).then(()=>{$("login").hidden=true}).catch(err=>{
+  auth.signInWithPopup(prov).then(async res=>{
+    if(pendingCred){try{await res.user.linkWithCredential(pendingCred)}catch(e){console.error(e)}pendingCred=null}
+    $("login").hidden=true;
+  }).catch(err=>{
+    if(err.code==="auth/account-exists-with-different-credential"){
+      pendingCred=err.credential||null;
+      $("lmsg").textContent="このメールアドレスは、別のログイン方法ですでに登録されています。最初に使った方法（Googleなど）でログインしてください。そのあと、この方法も自動でつながります。";
+      return;
+    }
     if(["auth/popup-blocked","auth/operation-not-supported-in-this-environment","auth/web-storage-unsupported"].includes(err.code))return auth.signInWithRedirect(prov);
     $("lmsg").textContent="ログインに失敗しました："+err.code;
   });
