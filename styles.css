@@ -209,3 +209,17 @@ a.bk{display:block;text-align:center;text-decoration:none;margin-top:12px}
 .pname{font-size:18px;font-weight:700;word-break:break-all}
 .psub{font-size:12.5px;color:var(--muted)}
 .bk.danger{display:block;width:100%;background:#8a3a30;margin:4px 0 28px;box-shadow:inset -3px -3px 0 #5a241d,inset 3px 3px 0 #b85c50}
+
+/* 公式DM */
+.dm{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;background:var(--bg)}
+.dm[hidden]{display:none}
+.dm-top{display:flex;align-items:center;gap:14px;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 12px;border-bottom:1px solid var(--line)}
+.dm-top strong{font-family:var(--px);font-weight:400;font-size:22px}
+.dm-list{flex:1;overflow:auto;padding:14px 16px}
+.msg{max-width:82%;margin:0 0 10px;padding:9px 12px;font-size:14.5px;white-space:pre-wrap;word-break:break-word;background:var(--surface);box-shadow:inset 0 0 0 2px var(--line)}
+.msg.me{margin-left:auto;background:var(--accent);color:var(--accent-ink);box-shadow:none}
+.msg time{display:block;font-size:11px;opacity:.7;margin-top:3px}
+.dm-send{display:flex;gap:8px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}
+.dm-send textarea{flex:1;min-width:0;font:inherit;font-size:16px;padding:9px 12px;border:2px solid var(--line);background:var(--surface);color:var(--ink);border-radius:0;resize:none}
+.dot{position:absolute;top:-4px;right:-4px;width:12px;height:12px;background:#e5483b;border:2px solid #000;pointer-events:none}
+.plan button.view.dm{margin-top:8px}

@@ -1,6 +1,6 @@
 
 const API_BASE="https://minecraft-server.yuina070788.workers.dev";
-let iconUrl=null,pendingCred=null,acct={name:"",hasPassword:false};
+let iconUrl=null,pendingCred=null,acct={name:"",hasPassword:false},dmUnread=0,dmTimer=null,dmLast="";
 function flag(on){return `<svg class="flag" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z" fill="${on?"currentColor":"none"}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`}
 const CATS={basic:["基本","var(--c-basic)"],item:["アイテム","var(--c-item)"],world:["ワールド","var(--c-world)"],move:["移動・探索","var(--c-move)"],build:["建築","var(--c-build)"],system:["システム","var(--c-system)"]};
 let DATA=[];
@@ -130,10 +130,10 @@ async function api(path,opt={}){
 }
 async function loadMe(){
   if(!user)return;
-  try{const r=await api("/api/me");if(r.ok){const d=await r.json();iconUrl=d.icon||null;acct={name:d.name||"",hasPassword:!!d.hasPassword};bar()}}catch(_){}
+  try{const r=await api("/api/me");if(r.ok){const d=await r.json();iconUrl=d.icon||null;acct={name:d.name||"",hasPassword:!!d.hasPassword};dmUnread=d.dmUnread||0;bar()}}catch(_){}
 }
 function bar(){
-  const av=user?`<button class="avatar" id="av" aria-label="メニュー" aria-haspopup="menu">${iconUrl?`<img src="${esc(iconUrl)}" alt="">`:esc((user.displayName||"?").slice(0,1).toUpperCase())}</button><div class="menu" id="menu" role="menu" hidden><div class="menu-name">${esc(user.displayName||"ログイン中")}</div><button role="menuitem" data-m="icon">アイコンを変更</button><button role="menuitem" data-m="settings">設定</button><button role="menuitem" data-m="logout">ログアウト</button></div>`:"";
+  const av=user?`<button class="avatar" id="av" aria-label="メニュー" aria-haspopup="menu">${iconUrl?`<img src="${esc(iconUrl)}" alt="">`:esc((user.displayName||"?").slice(0,1).toUpperCase())}</button>${dmUnread?'<i class="dot"></i>':""}<div class="menu" id="menu" role="menu" hidden><div class="menu-name">${esc(user.displayName||"ログイン中")}</div><button role="menuitem" data-m="icon">アイコンを変更</button><button role="menuitem" data-m="dm">公式DM${dmUnread?` (${dmUnread})`:""}</button><button role="menuitem" data-m="settings">設定</button><button role="menuitem" data-m="logout">ログアウト</button></div>`:"";
   $("authbar").innerHTML=`<div class="left">${av}</div>`+(user?"":`<span>ログインで保存を同期</span><button class="bk" id="li">ログイン</button>`);
 }
 $("authbar").addEventListener("click",e=>{
@@ -143,6 +143,7 @@ $("authbar").addEventListener("click",e=>{
   $("menu").hidden=true;
   if(m.dataset.m==="icon")$("iconfile").click();
   if(m.dataset.m==="settings")openSettings();
+  if(m.dataset.m==="dm")openDM();
   if(m.dataset.m==="logout"&&auth)auth.signOut();
 });
 document.addEventListener("click",e=>{const mn=$("menu");if(mn&&!mn.hidden&&!e.target.closest(".left"))mn.hidden=true});
@@ -255,3 +256,40 @@ $("lgo").addEventListener("click",async()=>{
     $("lp").value="";$("login").hidden=true;
   }catch(e){$("lmsg").textContent="ログインに失敗しました："+(e.code||"")}
 });
+
+// ===== 公式DM（ログインした人だけ。購入の相談もここから）=====
+function fmtT(t){return new Date(t).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}
+function openDM(plan){
+  if(!user){$("login").hidden=false;return}
+  $("dm").hidden=false;document.body.style.overflow="hidden";
+  if(plan&&!$("dmtext").value)$("dmtext").value="【"+plan+"プラン】購入したいです。";
+  loadDMmsgs(true);clearInterval(dmTimer);dmTimer=setInterval(()=>loadDMmsgs(false),5000);
+}
+function closeDM(){$("dm").hidden=true;document.body.style.overflow="";clearInterval(dmTimer)}
+async function loadDMmsgs(force){
+  if(!user)return;
+  try{
+    const r=await api("/api/dm");if(!r.ok)return;const d=await r.json();
+    if(dmUnread){dmUnread=0;bar()}
+    const sig=JSON.stringify(d.msgs.map(m=>m.t));if(!force&&sig===dmLast)return;dmLast=sig;
+    const box=$("dmlist"),near=box.scrollHeight-box.scrollTop-box.clientHeight<80;
+    box.replaceChildren();
+    if(!d.msgs.length){const p=document.createElement("p");p.className="hint";p.textContent="購入の相談や質問を、ここから直接送れます。お支払いもここでやり取りします。";box.append(p)}
+    for(const m of d.msgs){const el=document.createElement("div");el.className="msg "+(m.from==="user"?"me":"adm");el.textContent=m.text;const tm=document.createElement("time");tm.textContent=fmtT(m.t);el.append(tm);box.append(el)}
+    if(force||near)box.scrollTop=box.scrollHeight;
+  }catch(_){}
+}
+$("dmclose").addEventListener("click",closeDM);
+$("dmsend").addEventListener("click",async()=>{
+  const t=$("dmtext").value.trim();if(!t||!user)return;$("dmsend").disabled=true;
+  try{
+    const r=await api("/api/dm",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:t})});
+    if(r.status===429)alert("少し待ってから送ってください");else if(r.ok){$("dmtext").value="";await loadDMmsgs(true)}else alert("送信できませんでした");
+  }catch(_){alert("送信できませんでした")}
+  $("dmsend").disabled=false;
+});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("dm").hidden)closeDM()});
+setInterval(async()=>{   // 画面を開いていない間も、1分ごとに新着を確認して印を出す
+  if(!user||!$("dm").hidden)return;
+  try{const r=await api("/api/me");if(!r.ok)return;const d=await r.json();if((d.dmUnread||0)!==dmUnread){dmUnread=d.dmUnread||0;const mn=$("menu");if(!mn||mn.hidden)bar()}}catch(_){}
+},60000);

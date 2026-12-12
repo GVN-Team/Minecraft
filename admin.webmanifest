@@ -1,0 +1,1 @@
+{"name":"Command 管理","short_name":"管理","start_url":"/main/admin/admins/admin.layout/layout/admin","scope":"/main/admin/","display":"standalone","background_color":"#14181a","theme_color":"#14181a","icons":[{"src":"/admin-icon-192.png","sizes":"192x192","type":"image/png"},{"src":"/admin-icon-512.png","sizes":"512x512","type":"image/png"}]}
