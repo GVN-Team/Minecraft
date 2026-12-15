@@ -1,6 +1,6 @@
 
 const API_BASE="https://minecraft-server.yuina070788.workers.dev";
-let iconUrl=null,pendingCred=null,acct={name:"",hasPassword:false},dmUnread=0,dmTimer=null,dmLast="";
+let iconUrl=null,pendingCred=null,acct={name:"",hasPassword:false},dmUnread=0,dmTimer=null,dmLast="",userPlan=null,userUntil=0;
 function flag(on){return `<svg class="flag" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z" fill="${on?"currentColor":"none"}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`}
 const CATS={basic:["基本","var(--c-basic)"],item:["アイテム","var(--c-item)"],world:["ワールド","var(--c-world)"],move:["移動・探索","var(--c-move)"],build:["建築","var(--c-build)"],system:["システム","var(--c-system)"]};
 let DATA=[];
@@ -85,7 +85,7 @@ function persist(){
   if(user&&db)db.doc("users/"+user.uid).set({saved:[...saved]},{merge:true}).catch(e=>{console.error(e);if(!persist.w){persist.w=1;alert("Firebaseに保存できませんでした。Firestoreのデータベースとルールの設定を確認してください")}});
 }
 function onUser(u){
-  user=u;iconUrl=null;bar();loadMe();
+  user=u;iconUrl=null;if(!u){userPlan=null;userUntil=0}bar();renderPlans();loadMe();
   if(u)db.doc("users/"+u.uid).get().then(s=>{((s.data()||{}).saved||[]).forEach(x=>saved.add(x));persist();render()}).catch(console.error);
 }
 if(ready){try{firebase.initializeApp(firebaseConfig);auth=firebase.auth();db=firebase.firestore();auth.onAuthStateChanged(onUser);auth.getRedirectResult().catch(e=>console.error(e))}catch(e){console.error(e)}}
@@ -130,7 +130,7 @@ async function api(path,opt={}){
 }
 async function loadMe(){
   if(!user)return;
-  try{const r=await api("/api/me");if(r.ok){const d=await r.json();iconUrl=d.icon||null;acct={name:d.name||"",hasPassword:!!d.hasPassword};dmUnread=d.dmUnread||0;bar()}}catch(_){}
+  try{const r=await api("/api/me");if(r.ok){const d=await r.json();iconUrl=d.icon||null;acct={name:d.name||"",hasPassword:!!d.hasPassword};dmUnread=d.dmUnread||0;userPlan=d.plan||"COPPER";userUntil=d.planUntil||0;bar();renderPlans()}}catch(_){}
 }
 function bar(){
   const av=user?`<button class="avatar" id="av" aria-label="メニュー" aria-haspopup="menu">${iconUrl?`<img src="${esc(iconUrl)}" alt="">`:esc((user.displayName||"?").slice(0,1).toUpperCase())}</button>${dmUnread?'<i class="dot"></i>':""}<div class="menu" id="menu" role="menu" hidden><div class="menu-name">${esc(user.displayName||"ログイン中")}</div><button role="menuitem" data-m="icon">アイコンを変更</button><button role="menuitem" data-m="dm">公式DM${dmUnread?` (${dmUnread})`:""}</button><button role="menuitem" data-m="settings">設定</button><button role="menuitem" data-m="logout">ログアウト</button></div>`:"";
@@ -177,7 +177,7 @@ function saveS(){try{localStorage.setItem("mc_settings",JSON.stringify(S))}catch
 function renderSettings(){
   const seg=(k,l)=>`<div class="srow"><div class="slabel">${l}</div><div class="seg">${OPTS[k].map(([v,t])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${S[k]===v}">${t}</button>`).join("")}</div></div>`;
   const raw=((acct.name||(user&&user.displayName))||"").trim(),nm=esc(raw);
-  const who=`<div class="profile">${iconUrl?`<img src="${esc(iconUrl)}" alt="">`:`<div class="ph">${esc((raw||"?").slice(0,1).toUpperCase())}</div>`}<div><div class="pname">${nm||"名前が未設定です"}</div><div class="psub">ログイン中</div></div></div>`;
+  const who=`<div class="profile">${iconUrl?`<img src="${esc(iconUrl)}" alt="">`:`<div class="ph">${esc((raw||"?").slice(0,1).toUpperCase())}</div>`}<div><div class="pname">${nm||"名前が未設定です"}</div><div class="psub">ログイン中${userPlan?` · ${userPlan}${userUntil?`（あと${Math.max(0,Math.ceil((userUntil-Date.now())/864e5))}日）`:""}`:""}</div></div></div>`;
   $("setbody").innerHTML=`
   <section class="card"><h3>アカウント</h3>${who}
     <div class="srow"><div class="slabel">名前</div><div class="line"><input id="setname" class="set-input" maxlength="20" placeholder="2〜20文字" value="${nm}"><button class="bk" data-a="savename">保存</button></div></div>
@@ -293,3 +293,43 @@ setInterval(async()=>{   // 画面を開いていない間も、1分ごとに新
   if(!user||!$("dm").hidden)return;
   try{const r=await api("/api/me");if(!r.ok)return;const d=await r.json();if((d.dmUnread||0)!==dmUnread){dmUnread=d.dmUnread||0;const mn=$("menu");if(!mn||mn.hidden)bar()}}catch(_){}
 },60000);
+
+// ===== プランごとの「VIEW」と「DMで購入」 =====
+const RANKS={COPPER:0,IRON:1,GOLD:2,DIAMOND:3,NETHERITE:4,COMMAND:5};
+const BUYABLE=new Set(["DIAMOND","NETHERITE","COMMAND"]);   // IRON・GOLDは、中身ができるまで購入できない
+function renderPlans(){
+  document.querySelectorAll(".pact").forEach(el=>{
+    const p=el.dataset.plan,b=document.createElement("button");
+    const owned=p==="COPPER"||(userPlan&&RANKS[p]<=RANKS[userPlan]);   // 今のプラン以下は、購入ではなく VIEW
+    if(owned){b.className="view";b.textContent="VIEW";b.addEventListener("click",()=>openPlanView(p))}
+    else if(BUYABLE.has(p)){b.className="view buydm";b.textContent=p==="COMMAND"?"DMで相談・注文":"DMで購入";b.addEventListener("click",()=>openDM(p))}
+    else{b.disabled=true;b.textContent="準備中"}
+    el.replaceChildren(b);
+  });
+}
+function closePV(){$("pv").hidden=true;document.body.style.overflow=""}
+function pvItem(title,text,btn){
+  const d=document.createElement("div");d.className="pv-item";
+  const h=document.createElement("h3");h.textContent=title;const p=document.createElement("p");p.textContent=text;d.append(h,p);
+  if(btn)d.append(btn);return d;
+}
+function worldBtn(file){const b=document.createElement("button");b.className="bk go";b.textContent="ワールドを取得";b.addEventListener("click",()=>dl(file,b));return b}
+function openPlanView(p){
+  if(p==="COPPER"){openViewer();return}   // 銅は、コマンド一覧の一番下に「ワールドを取得」がある
+  const box=$("pvb");box.replaceChildren();$("pvt").textContent=p;
+  if(p==="IRON"){const g=$("execute").cloneNode(true);g.hidden=false;g.removeAttribute("id");box.append(g)}
+  else if(p==="GOLD")box.append(pvItem("execute の実用コマンド50個","準備中です。できあがったら、ここに追加されます。"));
+  else if(p==="DIAMOND")box.append(pvItem("仕掛けワールド「天罰の隕石」","夜と雷雨の中、地面に炎の輪が広がり、空から巨大隕石が落ちて、エンドクリスタルの連続爆発で地形が砕けます。釣竿を投げると始まります。",worldBtn("meteor.mcworld")));
+  else if(p==="NETHERITE"){
+    box.append(pvItem("仕掛けワールド「竜巻」","12段の渦が育ち、進路の地形をえぐりながらゆっくり進む竜巻です。釣竿を投げると始まります。",worldBtn("tornado.mcworld")));
+    box.append(pvItem("30〜100コマンドのセット50個","準備中です。できあがったら、ここに追加されます。"));
+  }else if(p==="COMMAND"){
+    const b=document.createElement("button");b.className="bk go";b.textContent="DMで相談する";b.addEventListener("click",()=>{closePV();openDM("COMMAND")});
+    box.append(pvItem("完全オーダーメイド","作ってほしいコマンドや仕掛けを、公式DMで相談してください。",b));
+  }
+  $("pv").hidden=false;$("pv").scrollTop=0;document.body.style.overflow="hidden";
+}
+$("pvclose").addEventListener("click",closePV);
+$("vworld").addEventListener("click",()=>dl("copper-sample.mcworld",$("vworld")));
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("pv").hidden)closePV()});
+renderPlans();
