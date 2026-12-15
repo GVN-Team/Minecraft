@@ -23,7 +23,7 @@
 .a-item .l{font-size:13.5px;color:var(--muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .badge2{background:#e5483b;color:#fff;font-size:12px;padding:1px 8px;margin-left:6px}
 .plan2{font-size:12px;color:var(--accent);font-weight:400}
-.a-plan{display:flex;gap:8px;align-items:center;padding:8px 16px;border-bottom:1px solid var(--line)}
+.a-plan{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 16px;border-bottom:1px solid var(--line)}
 .a-plan select{flex:1;min-width:0}
 .a-uid{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--muted);padding:6px 16px 0;word-break:break-all}
 .a-msg{font-size:13px;color:var(--accent);padding:4px 16px 0;min-height:1em}
@@ -41,6 +41,7 @@
     <input id="pw" type="password" class="set-input" placeholder="管理者パスワード" autocomplete="current-password" style="display:block;width:100%;margin:6px 0 10px">
     <button class="bk" id="go">開く</button>
     <p id="gmsg" class="hint" style="margin:10px 0 6px"></p>
+    <p class="hint" style="margin:0">ログインは、この端末に30日間保存されます。</p>
   </section>
   <section id="app" hidden>
     <div class="a-top"><h1 style="margin:0">DM一覧</h1><div class="row"><button class="bk" id="ptest">通知テスト</button><button class="bk" id="out">ログアウト</button></div></div>
@@ -50,7 +51,7 @@
 <div class="dm" id="thread" hidden role="dialog" aria-label="DM">
   <div class="dm-top"><button class="bk" id="tback">← 戻る</button><strong id="tname">DM</strong></div>
   <div class="a-uid" id="tuid"></div>
-  <div class="a-plan"><select id="plansel" class="set-input"><option>COPPER</option><option>IRON</option><option>GOLD</option><option>DIAMOND</option><option>NETHERITE</option><option>COMMAND</option></select><button class="bk" id="plango">プランを付与</button></div>
+  <div class="a-plan"><select id="plansel" class="set-input"><option>COPPER</option><option>IRON</option><option>GOLD</option><option>DIAMOND</option><option>NETHERITE</option><option>COMMAND</option></select><select id="dursel" class="set-input"><option value="0">無期限</option><option value="7">7日</option><option value="30">30日</option><option value="90">90日</option><option value="365">365日</option></select><button class="bk" id="plango">付与</button><button class="bk" id="plandel">剥奪</button></div>
   <div class="a-msg" id="pmsg"></div>
   <div class="dm-list" id="tlist"></div>
   <div class="dm-send"><textarea id="ttext" rows="2" maxlength="2000" placeholder="返信"></textarea><button class="bk" id="tsend">送信</button></div>
@@ -69,6 +70,7 @@ async function api(path,opt={}){
 }
 const fmt=t=>new Date(t).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"});
 
+function planText(plan,until){return plan+(until?"（あと"+Math.max(0,Math.ceil((until-Date.now())/864e5))+"日）":"")}
 // ---- ログイン（パスワードはサーバーの環境変数 ADMIN_PASSWORD と照合される）----
 async function login(){
   const pw=$("pw").value;if(!pw)return;$("go").disabled=true;$("gmsg").textContent="";
@@ -102,7 +104,7 @@ async function loadList(){
       const n=document.createElement("div");n.className="n";
       const nm=document.createElement("span");nm.textContent=c.name;
       const right=document.createElement("span");
-      const pl=document.createElement("span");pl.className="plan2";pl.textContent=c.plan;right.append(pl);
+      const pl=document.createElement("span");pl.className="plan2";pl.textContent=planText(c.plan,c.until);right.append(pl);
       if(c.unread){const u=document.createElement("span");u.className="badge2";u.textContent=c.unread;right.append(u)}
       n.append(nm,right);
       const l=document.createElement("div");l.className="l";l.textContent=(c.lastFrom==="admin"?"あなた：":"")+c.last+"　"+fmt(c.lastT);
@@ -122,7 +124,7 @@ async function loadThread(force){
   try{
     const r=await api("/api/admin/dm?uid="+encodeURIComponent(uid));const d=await r.json();if(uid!==cur)return;
     const sig=JSON.stringify(d.msgs.map(m=>m.t));if(!force&&sig===thrSig)return;thrSig=sig;
-    if(force)$("plansel").value=d.plan;
+    if(force){$("plansel").value=d.plan;$("pmsg").textContent="現在："+planText(d.plan,d.until)}
     const box=$("tlist"),near=box.scrollHeight-box.scrollTop-box.clientHeight<80;box.replaceChildren();
     for(const m of d.msgs){
       const el=document.createElement("div");el.className="msg "+(m.from==="admin"?"me":"adm");el.textContent=m.text;
@@ -138,9 +140,14 @@ $("tsend").addEventListener("click",async()=>{
   $("tsend").disabled=false;
 });
 $("plango").addEventListener("click",async()=>{
-  if(!cur)return;const plan=$("plansel").value;
-  if(!confirm($("tname").textContent+" に "+plan+" を付与しますか？"))return;
-  try{const r=await api("/api/admin/plan",{method:"POST",body:JSON.stringify({uid:cur,plan})});$("pmsg").textContent=r.ok?plan+" を付与しました":"付与できませんでした"}catch(_){}
+  if(!cur)return;const plan=$("plansel").value,days=Number($("dursel").value);
+  if(plan==="COPPER"){alert("COPPERに戻すときは「剥奪」を押してください");return}
+  if(!confirm($("tname").textContent+" に "+plan+" を付与しますか？"+(days?"（"+days+"日後に自動で剥奪）":"（無期限）")))return;
+  try{const r=await api("/api/admin/plan",{method:"POST",body:JSON.stringify({uid:cur,plan,days})});const d=await r.json();$("pmsg").textContent=r.ok?"付与しました：現在 "+planText(d.plan,d.until):"付与できませんでした"}catch(_){}
+});
+$("plandel").addEventListener("click",async()=>{
+  if(!cur)return;if(!confirm($("tname").textContent+" のプランを剥奪して、COPPERに戻しますか？"))return;
+  try{const r=await api("/api/admin/plan",{method:"POST",body:JSON.stringify({uid:cur,plan:"COPPER"})});$("pmsg").textContent=r.ok?"剥奪しました：現在 COPPER":"剥奪できませんでした";if(r.ok)$("plansel").value="COPPER"}catch(_){}
 });
 
 // ---- プッシュ通知（ホーム画面に追加したアプリとして開いたとき、最初に許可を聞く）----
