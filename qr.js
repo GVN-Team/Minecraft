@@ -17,16 +17,15 @@ function svgOf(text){
 // ---- 発行（ログイン済み側）----
 function stopTick(){if(tick){clearInterval(tick);tick=null}}
 async function qrIssue(){
-  if(!user)return;
+  if(!(user||ghost))return;
   stopTick();issued=null;
-  el("qrx").hidden=false;el("qrx-img").innerHTML="";el("qrx-digits").textContent="";el("qrx-code").value="";
+  el("qrx").hidden=false;el("qrx-img").innerHTML="";el("qrx-digits").textContent="";
   el("qrx-msg").textContent="準備中…";
   try{
     const r=await api("/api/qr/create",{method:"POST"});
     if(!r.ok)throw new Error("create");
     const d=await r.json();
     issued={code:d.code,until:Date.now()+d.expiresIn*1000};
-    el("qrx-code").value=d.code;
     el("qrx-digits").textContent=d.digits.replace(/(\d{4})(\d{4})/,"$1 $2");
     if(typeof qrcode==="function")el("qrx-img").innerHTML=svgOf(location.origin+"/#qr="+d.code);
     const upd=()=>{
@@ -37,7 +36,7 @@ async function qrIssue(){
     upd();tick=setInterval(upd,1000);
   }catch(e){el("qrx-msg").textContent="QRを発行できませんでした。時間をおいて、もう一度お試しください。"}
 }
-function qrIssueClose(){stopTick();issued=null;el("qrx-code").value="";el("qrx").hidden=true}
+function qrIssueClose(){stopTick();issued=null;el("qrx").hidden=true}
 
 // ---- 引き換え（新しい端末側）----
 function openRedeem(code){
@@ -82,9 +81,12 @@ el("qra-go").addEventListener("click",redeem);
 el("qra-close").addEventListener("click",()=>{el("qra").hidden=true});
 el("qrx-close").addEventListener("click",qrIssueClose);
 el("qrx-copy").addEventListener("click",async()=>{
-  if(!issued)return;const t=el("qrx-copy");
-  try{await navigator.clipboard.writeText(issued.code);t.textContent="コピーしました"}
-  catch(e){el("qrx-code").select();t.textContent="選択しました（長押しでコピー）"}
+  if(!issued)return;const t=el("qrx-copy");let done=false;
+  try{await navigator.clipboard.writeText(issued.code);done=true}
+  catch(e){
+    try{const ta=document.createElement("textarea");ta.value=issued.code;ta.style.cssText="position:fixed;left:-9999px;top:0";document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,ta.value.length);done=document.execCommand("copy");ta.remove()}catch(_){}
+  }
+  t.textContent=done?"コピーしました":"コピーできませんでした";
   setTimeout(()=>{t.textContent="コードをコピー"},2500);
 });
 window.addEventListener("hashchange",readHash);

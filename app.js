@@ -71,25 +71,40 @@ function closeViewer(){$("viewer").hidden=true;document.body.style.overflow=""}
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("viewer").hidden)closeViewer()});
 // ===== Firebase（firebaseConfig を自分のプロジェクトの値に置き換えてください）=====
 const firebaseConfig={apiKey:"AIzaSyAeJIk4SMi2wXUacRvDGC-7pmO92wdBfV4",authDomain:"commandler.firebaseapp.com",projectId:"commandler",storageBucket:"commandler.firebasestorage.app",messagingSenderId:"210591515043",appId:"1:210591515043:web:bf93baf77819f24b0f5a16"};
+// ログインの通り道を、このサイト自身のドメインにする（Render側の設定が終わったら true にする。手順はREADME参照）
+const OWN_AUTH_DOMAIN=false;
+if(OWN_AUTH_DOMAIN&&location.hostname==="minecraft-commandler.onrender.com")firebaseConfig.authDomain=location.host;
+const loginErr=c=>c==="auth/popup-closed-by-user"||c==="auth/cancelled-popup-request"?"ログインの画面が閉じられました。もう一度お試しください。":
+  c==="auth/unauthorized-domain"?"このサイトのドメインが、Firebaseの「承認済みドメイン」に入っていません。":
+  c==="auth/network-request-failed"?"通信に失敗しました。電波を確認してもう一度お試しください。":
+  "ログインに失敗しました："+(c||"不明なエラー");
 const PROVIDERS={
   google:()=>{const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});return p},
-  github:()=>new firebase.auth.GithubAuthProvider(),
+  github:()=>{const p=new firebase.auth.GithubAuthProvider();p.setCustomParameters({prompt:"select_account",allow_signup:"false"});return p},
   microsoft:()=>{const p=new firebase.auth.OAuthProvider("microsoft.com");p.setCustomParameters({prompt:"select_account"});return p},
   x:()=>new firebase.auth.TwitterAuthProvider()
   // Yahoo を追加するとき： yahoo:()=>new firebase.auth.OAuthProvider("yahoo.com"), と、ログイン画面に data-p="yahoo" のボタンを1つ足す
 };
-let auth=null,db=null,user=null;
+let auth=null,db=null,user=null,ghost=null,_authRes;const authReadyP=new Promise(r=>{_authRes=r});
 const ready=!!(window.firebase&&firebaseConfig.apiKey);
 function persist(){
   try{localStorage.setItem("mc_saved",JSON.stringify([...saved]))}catch(_){}
   if(user&&db)db.doc("users/"+user.uid).set({saved:[...saved]},{merge:true}).catch(e=>{console.error(e);if(!persist.w){persist.w=1;alert("Firebaseに保存できませんでした。Firestoreのデータベースとルールの設定を確認してください")}});
 }
+function saveCache(){
+  try{if(user)localStorage.setItem("mc_acct",JSON.stringify({uid:user.uid,displayName:user.displayName||"",iconUrl,acct,dmUnread,userPlan,userUntil}))}catch(_){}
+}
 function onUser(u){
+  _authRes();
   if(window.qrAfterLogin)setTimeout(()=>qrAfterLogin(u),0);
-  user=u;iconUrl=null;if(!u){userPlan=null;userUntil=0}bar();renderPlans();loadMe();
+  const same=!!(u&&ghost&&ghost.uid===u.uid);
+  user=u;ghost=null;
+  if(!same){iconUrl=null;if(!u){userPlan=null;userUntil=0;dmUnread=0}}
+  if(!u){try{localStorage.removeItem("mc_acct")}catch(_){}}
+  bar();renderPlans();loadMe();
   if(u)db.doc("users/"+u.uid).get().then(s=>{((s.data()||{}).saved||[]).forEach(x=>saved.add(x));persist();render()}).catch(console.error);
 }
-if(ready){try{firebase.initializeApp(firebaseConfig);auth=firebase.auth();db=firebase.firestore();auth.onAuthStateChanged(onUser);auth.getRedirectResult().catch(e=>console.error(e))}catch(e){console.error(e)}}
+if(ready){try{firebase.initializeApp(firebaseConfig);auth=firebase.auth();db=firebase.firestore();auth.onAuthStateChanged(onUser);auth.getRedirectResult().catch(e=>{console.error(e);$("lmsg").textContent=loginErr(e.code);$("login").hidden=false})}catch(e){console.error(e)}}
 $("login").addEventListener("click",e=>{
   if(e.target===$("login")||e.target.id==="lc"){$("login").hidden=true;return}
   const b=e.target.closest("[data-p]");if(!b)return;
@@ -105,7 +120,7 @@ $("login").addEventListener("click",e=>{
       return;
     }
     if(["auth/popup-blocked","auth/operation-not-supported-in-this-environment","auth/web-storage-unsupported"].includes(err.code))return auth.signInWithRedirect(prov);
-    $("lmsg").textContent="ログインに失敗しました："+err.code;
+    $("lmsg").textContent=loginErr(err.code);
   });
 });
 $("list").addEventListener("click",e=>{
@@ -126,16 +141,18 @@ function loadCommands(){
 
 // ===== API呼び出し・アイコン・メニュー =====
 async function api(path,opt={}){
+  if(!user&&auth)await authReadyP; // 起動直後は、ログインの確認が終わるまで待つ
+  if(!user)throw new Error("not signed in");
   const t=await user.getIdToken();
   return fetch(API_BASE+path,{...opt,headers:{Authorization:"Bearer "+t,...(opt.headers||{})}});
 }
 async function loadMe(){
   if(!user)return;
-  try{const r=await api("/api/me");if(r.ok){const d=await r.json();iconUrl=d.icon||null;acct={name:d.name||"",hasPassword:!!d.hasPassword};dmUnread=d.dmUnread||0;userPlan=d.plan||"COPPER";userUntil=d.planUntil||0;bar();renderPlans()}}catch(_){}
+  try{const r=await api("/api/me");if(r.ok){const d=await r.json();iconUrl=d.icon||null;acct={name:d.name||"",hasPassword:!!d.hasPassword};dmUnread=d.dmUnread||0;userPlan=d.plan||"COPPER";userUntil=d.planUntil||0;saveCache();bar();renderPlans()}}catch(_){}
 }
 function bar(){
-  const av=user?`<button class="avatar" id="av" aria-label="メニュー" aria-haspopup="menu">${iconUrl?`<img src="${esc(iconUrl)}" alt="">`:esc((user.displayName||"?").slice(0,1).toUpperCase())}</button>${dmUnread?'<i class="dot"></i>':""}<div class="menu" id="menu" role="menu" hidden><div class="menu-name">${esc(user.displayName||"ログイン中")}</div><button role="menuitem" data-m="icon">アイコンを変更</button><button role="menuitem" data-m="dm">公式DM${dmUnread?` (${dmUnread})`:""}</button><button role="menuitem" data-m="settings">設定</button><button role="menuitem" data-m="logout">ログアウト</button></div>`:"";
-  $("authbar").innerHTML=`<div class="left">${av}</div>`+(user?"":`<span>ログインで保存を同期</span><button class="bk" id="li">ログイン</button>`);
+  const cu=user||ghost;const av=cu?`<button class="avatar" id="av" aria-label="メニュー" aria-haspopup="menu">${iconUrl?`<img src="${esc(iconUrl)}" alt="">`:esc((cu.displayName||"?").slice(0,1).toUpperCase())}</button>${dmUnread?'<i class="dot"></i>':""}<div class="menu" id="menu" role="menu" hidden><div class="menu-name">${esc(cu.displayName||"ログイン中")}</div><button role="menuitem" data-m="icon">アイコンを変更</button><button role="menuitem" data-m="dm">公式DM${dmUnread?` (${dmUnread})`:""}</button><button role="menuitem" data-m="settings">設定</button><button role="menuitem" data-m="logout">ログアウト</button></div>`:"";
+  $("authbar").innerHTML=`<div class="left">${av}</div>`+(cu?"":`<span>ログインで保存を同期</span><button class="bk" id="li">ログイン</button>`);
 }
 $("authbar").addEventListener("click",e=>{
   if(e.target.id==="li"){$("login").hidden=false;return}
@@ -177,7 +194,7 @@ function applySettings(){
 function saveS(){try{localStorage.setItem("mc_settings",JSON.stringify(S))}catch(_){}applySettings()}
 function renderSettings(){
   const seg=(k,l)=>`<div class="srow"><div class="slabel">${l}</div><div class="seg">${OPTS[k].map(([v,t])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${S[k]===v}">${t}</button>`).join("")}</div></div>`;
-  const raw=((acct.name||(user&&user.displayName))||"").trim(),nm=esc(raw);
+  const raw=((acct.name||((user||ghost)&&(user||ghost).displayName))||"").trim(),nm=esc(raw);
   const who=`<div class="profile">${iconUrl?`<img src="${esc(iconUrl)}" alt="">`:`<div class="ph">${esc((raw||"?").slice(0,1).toUpperCase())}</div>`}<div><div class="pname">${nm||"名前が未設定です"}</div><div class="psub">ログイン中${userPlan?` · ${userPlan}${userUntil?`（あと${Math.max(0,Math.ceil((userUntil-Date.now())/864e5))}日）`:""}`:""}</div></div></div>`;
   $("setbody").innerHTML=`
   <section class="card"><h3>アカウント</h3>${who}
@@ -342,3 +359,15 @@ $("pvclose").addEventListener("click",closePV);
 $("vworld").addEventListener("click",()=>dl("copper-sample.mcworld",$("vworld")));
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("pv").hidden)closePV()});
 renderPlans();
+
+// ===== 起動：前回のログイン状態を端末から先に読み込んで、すぐ表示（Firebaseの確認はあとから裏で）=====
+(function(){
+  try{
+    const c=JSON.parse(localStorage.getItem("mc_acct")||"null");
+    if(c&&c.uid&&!user){
+      ghost={uid:c.uid,displayName:c.displayName||""};
+      iconUrl=c.iconUrl||null;if(c.acct)acct=c.acct;dmUnread=c.dmUnread||0;userPlan=c.userPlan||null;userUntil=c.userUntil||0;
+      bar();renderPlans();
+    }
+  }catch(_){}
+})();

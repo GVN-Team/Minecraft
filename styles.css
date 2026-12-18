@@ -241,3 +241,7 @@ a.bk{display:block;text-align:center;text-decoration:none;margin-top:12px}
 .pkrow{justify-content:space-between;gap:8px;margin-bottom:6px}
 .pkname{flex:1;min-width:0;word-break:break-all}
 .pkname .hint{display:block}
+.login.top{z-index:200}
+.pkn-st{display:flex;align-items:center;gap:10px;margin:10px 0;font-weight:700}
+.spin{display:inline-block;width:18px;height:18px;border:3px solid var(--accent);border-right-color:transparent;border-radius:50%;animation:pkspin .8s linear infinite}
+@keyframes pkspin{to{transform:rotate(360deg)}}
