@@ -231,3 +231,10 @@ a.bk{display:block;text-align:center;text-decoration:none;margin-top:12px}
 .pv-item{background:var(--surface);box-shadow:inset 0 0 0 2px var(--line);padding:16px;margin:0 0 14px}
 .pv-item h3{font-family:var(--px);font-weight:400;font-size:20px;margin:0 0 6px}
 .pv-item p{margin:0 0 12px;font-size:14.5px}
+
+/* QRログイン */
+.qrx-img{background:#fff;width:100%;max-width:280px;margin:8px auto;aspect-ratio:1;display:grid;place-items:center}
+.qrx-img svg{width:100%;height:100%;display:block}
+.qrx-label{font-size:12.5px;color:var(--muted);text-align:center;margin-top:6px}
+.qrx-digits{font-family:var(--px);font-size:28px;letter-spacing:.08em;text-align:center;margin:4px 0 8px}
+.qrx-code{font-size:11px !important;word-break:break-all;resize:none}

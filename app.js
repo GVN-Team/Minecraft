@@ -85,6 +85,7 @@ function persist(){
   if(user&&db)db.doc("users/"+user.uid).set({saved:[...saved]},{merge:true}).catch(e=>{console.error(e);if(!persist.w){persist.w=1;alert("Firebaseに保存できませんでした。Firestoreのデータベースとルールの設定を確認してください")}});
 }
 function onUser(u){
+  if(window.qrAfterLogin)setTimeout(()=>qrAfterLogin(u),0);
   user=u;iconUrl=null;if(!u){userPlan=null;userUntil=0}bar();renderPlans();loadMe();
   if(u)db.doc("users/"+u.uid).get().then(s=>{((s.data()||{}).saved||[]).forEach(x=>saved.add(x));persist();render()}).catch(console.error);
 }
@@ -133,7 +134,7 @@ async function loadMe(){
   try{const r=await api("/api/me");if(r.ok){const d=await r.json();iconUrl=d.icon||null;acct={name:d.name||"",hasPassword:!!d.hasPassword};dmUnread=d.dmUnread||0;userPlan=d.plan||"COPPER";userUntil=d.planUntil||0;bar();renderPlans()}}catch(_){}
 }
 function bar(){
-  const av=user?`<button class="avatar" id="av" aria-label="メニュー" aria-haspopup="menu">${iconUrl?`<img src="${esc(iconUrl)}" alt="">`:esc((user.displayName||"?").slice(0,1).toUpperCase())}</button>${dmUnread?'<i class="dot"></i>':""}<div class="menu" id="menu" role="menu" hidden><div class="menu-name">${esc(user.displayName||"ログイン中")}</div><button role="menuitem" data-m="icon">アイコンを変更</button><button role="menuitem" data-m="dm">公式DM${dmUnread?` (${dmUnread})`:""}</button><button role="menuitem" data-m="settings">設定</button><button role="menuitem" data-m="logout">ログアウト</button></div>`:"";
+  const av=user?`<button class="avatar" id="av" aria-label="メニュー" aria-haspopup="menu">${iconUrl?`<img src="${esc(iconUrl)}" alt="">`:esc((user.displayName||"?").slice(0,1).toUpperCase())}</button>${dmUnread?'<i class="dot"></i>':""}<div class="menu" id="menu" role="menu" hidden><div class="menu-name">${esc(user.displayName||"ログイン中")}</div><button role="menuitem" data-m="icon">アイコンを変更</button><button role="menuitem" data-m="dm">公式DM${dmUnread?` (${dmUnread})`:""}</button><button role="menuitem" data-m="settings">設定</button><button role="menuitem" data-m="qr">他の端末をログインさせる</button><button role="menuitem" data-m="logout">ログアウト</button></div>`:"";
   $("authbar").innerHTML=`<div class="left">${av}</div>`+(user?"":`<span>ログインで保存を同期</span><button class="bk" id="li">ログイン</button>`);
 }
 $("authbar").addEventListener("click",e=>{
@@ -144,6 +145,7 @@ $("authbar").addEventListener("click",e=>{
   if(m.dataset.m==="icon")$("iconfile").click();
   if(m.dataset.m==="settings")openSettings();
   if(m.dataset.m==="dm")openDM();
+  if(m.dataset.m==="qr"&&window.qrOpenApprove)qrOpenApprove();
   if(m.dataset.m==="logout"&&auth)auth.signOut();
 });
 document.addEventListener("click",e=>{const mn=$("menu");if(mn&&!mn.hidden&&!e.target.closest(".left"))mn.hidden=true});
