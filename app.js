@@ -134,7 +134,7 @@ async function loadMe(){
   try{const r=await api("/api/me");if(r.ok){const d=await r.json();iconUrl=d.icon||null;acct={name:d.name||"",hasPassword:!!d.hasPassword};dmUnread=d.dmUnread||0;userPlan=d.plan||"COPPER";userUntil=d.planUntil||0;bar();renderPlans()}}catch(_){}
 }
 function bar(){
-  const av=user?`<button class="avatar" id="av" aria-label="メニュー" aria-haspopup="menu">${iconUrl?`<img src="${esc(iconUrl)}" alt="">`:esc((user.displayName||"?").slice(0,1).toUpperCase())}</button>${dmUnread?'<i class="dot"></i>':""}<div class="menu" id="menu" role="menu" hidden><div class="menu-name">${esc(user.displayName||"ログイン中")}</div><button role="menuitem" data-m="icon">アイコンを変更</button><button role="menuitem" data-m="dm">公式DM${dmUnread?` (${dmUnread})`:""}</button><button role="menuitem" data-m="settings">設定</button><button role="menuitem" data-m="qr">他の端末をログインさせる</button><button role="menuitem" data-m="logout">ログアウト</button></div>`:"";
+  const av=user?`<button class="avatar" id="av" aria-label="メニュー" aria-haspopup="menu">${iconUrl?`<img src="${esc(iconUrl)}" alt="">`:esc((user.displayName||"?").slice(0,1).toUpperCase())}</button>${dmUnread?'<i class="dot"></i>':""}<div class="menu" id="menu" role="menu" hidden><div class="menu-name">${esc(user.displayName||"ログイン中")}</div><button role="menuitem" data-m="icon">アイコンを変更</button><button role="menuitem" data-m="dm">公式DM${dmUnread?` (${dmUnread})`:""}</button><button role="menuitem" data-m="settings">設定</button><button role="menuitem" data-m="logout">ログアウト</button></div>`:"";
   $("authbar").innerHTML=`<div class="left">${av}</div>`+(user?"":`<span>ログインで保存を同期</span><button class="bk" id="li">ログイン</button>`);
 }
 $("authbar").addEventListener("click",e=>{
@@ -145,7 +145,6 @@ $("authbar").addEventListener("click",e=>{
   if(m.dataset.m==="icon")$("iconfile").click();
   if(m.dataset.m==="settings")openSettings();
   if(m.dataset.m==="dm")openDM();
-  if(m.dataset.m==="qr"&&window.qrOpenApprove)qrOpenApprove();
   if(m.dataset.m==="logout"&&auth)auth.signOut();
 });
 document.addEventListener("click",e=>{const mn=$("menu");if(mn&&!mn.hidden&&!e.target.closest(".left"))mn.hidden=true});
@@ -186,9 +185,14 @@ function renderSettings(){
     <div class="srow"><div class="slabel">パスワード${acct.hasPassword?"（設定済み）":""}</div><div class="line"><input id="setpw" type="password" class="set-input" placeholder="10文字以上" autocomplete="new-password"><button class="bk" data-a="savepw">${acct.hasPassword?"変更":"設定"}</button></div><div class="hint">押すと、今のアカウント（Googleなど）でもう一度ログインして確認します。名前とセットで、ログインに使えます。</div></div>
     <div class="srow"><div class="slabel">アイコン</div><div class="line"><button class="bk" data-a="icon">変更</button><button class="bk" data-a="delicon">削除</button></div></div>
   </section>
+  <section class="card"><h3>ログイン方法</h3>
+    <div class="srow"><div class="slabel">QRで別の端末にログイン</div><div class="line"><button class="bk" data-a="qrissue">QRを発行</button></div><div class="hint">新しい端末でQRを読み取り、ここに出る8桁の数字を入力すると、そのアカウントでログインできます。</div></div>
+    <div class="srow"><div class="slabel">パスキー</div><div id="pklist"></div><div class="line"><button class="bk" data-a="pkadd">パスキーを追加</button></div><div class="hint">指紋・顔・画面ロックでログインできます。ログイン画面の「パスキーでログイン」で使います。</div></div>
+  </section>
   <section class="card"><h3>表示</h3>${seg("theme","テーマ")}${seg("size","文字の大きさ")}${seg("motion","アニメーション")}</section>
   <section class="card"><h3>データ</h3><div class="srow"><div class="slabel">保存したコマンド</div><div class="line"><button class="bk" data-a="clearsaved">すべて削除</button></div></div></section>
   <button class="bk danger" data-a="logout">ログアウト</button>`;
+  if(window.pkLoad)pkLoad();
 }
 function openSettings(){renderSettings();$("settings").hidden=false;document.body.style.overflow="hidden"}
 function closeSettings(){$("settings").hidden=true;document.body.style.overflow=""}
@@ -225,6 +229,9 @@ $("settings").addEventListener("click",async e=>{
   if(a==="delicon"&&user){try{const r=await api("/api/icon",{method:"DELETE"});if(r.ok){iconUrl=null;bar();renderSettings()}}catch(_){alert("削除できませんでした")}}
   if(a==="clearsaved"&&confirm("保存したコマンドをすべて削除しますか？")){saved.clear();persist();render()}
   if(a==="logout"&&auth){closeSettings();auth.signOut()}
+  if(a==="qrissue"&&window.qrIssue)qrIssue();
+  if(a==="pkadd"&&window.pkAdd)pkAdd();
+  if(a==="pkdel"&&window.pkDel)pkDel(b.dataset.id);
 });
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("settings").hidden)closeSettings()});
 applySettings();

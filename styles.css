@@ -238,3 +238,6 @@ a.bk{display:block;text-align:center;text-decoration:none;margin-top:12px}
 .qrx-label{font-size:12.5px;color:var(--muted);text-align:center;margin-top:6px}
 .qrx-digits{font-family:var(--px);font-size:28px;letter-spacing:.08em;text-align:center;margin:4px 0 8px}
 .qrx-code{font-size:11px !important;word-break:break-all;resize:none}
+.pkrow{justify-content:space-between;gap:8px;margin-bottom:6px}
+.pkname{flex:1;min-width:0;word-break:break-all}
+.pkname .hint{display:block}
