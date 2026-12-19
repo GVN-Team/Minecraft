@@ -4,15 +4,23 @@
 <script>/* 公式のURL以外で開かれたら、公式ページに移す（ログイン状態はURLごとに別なので、公式で使ってもらう） */(function(){var H="minecraft-commandler.onrender.com",h=location.hostname;if(h!==H&&h!=="localhost"&&!/^[\d.]+$/.test(h))location.replace("https://"+H+location.pathname+location.search+location.hash)})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="icon" type="image/svg+xml" href="icon.svg">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/svg+xml" href="icon.svg" id="ic-svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" id="ic-png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png" id="ic-apple">
+<link rel="manifest" href="manifest.webmanifest" id="ic-man">
+<meta name="theme-color" content="#161c18" id="ic-theme">
+<script>/* サイトのアイコン：ダーク＝黒、ライト＝白（設定のテーマに合わせて切り替え。「自動」は端末の設定に従う） */
+(function(){
+  function isLight(){var t="auto";try{t=JSON.parse(localStorage.getItem("mc_settings")||"{}").theme||"auto"}catch(e){}
+    return t==="light"||(t==="auto"&&window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches)}
+  function set(id,v){var e=document.getElementById(id);if(e&&e.getAttribute("href")!==v)e.setAttribute("href",v)}
+  window.siteIcons=function(){var L=isLight(),s=L?"-light":"";
+    set("ic-svg","icon"+s+".svg");set("ic-png","favicon"+s+"-32.png");set("ic-apple","apple-touch-icon"+s+".png");set("ic-man","manifest"+s+".webmanifest");
+    var m=document.getElementById("ic-theme");if(m)m.setAttribute("content",L?"#ffffff":"#161c18")};
+  siteIcons();
+  try{var q=matchMedia("(prefers-color-scheme: dark)");(q.addEventListener?q.addEventListener("change",siteIcons):q.addListener(siteIcons))}catch(e){}
+})();</script>
 <title>マイクラ コマンド早見表</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="font-serif.css">
 <link rel="stylesheet" href="styles.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.12.2/firebase-app-compat.min.js"></script>
@@ -62,18 +70,6 @@
   <div id="list"></div>
   <div class="vbottom"><button class="bk go" id="vworld">ワールドを取得</button></div>
 </main></div>
-<section class="guide" id="execute" hidden>
-  <h2>executeの使い方<span class="badge">IRON</span></h2>
-  <p>executeは「誰が」「どこで」「どんな条件で」コマンドを実行するかを組み立てるコマンドです。サブコマンドをつなげ、最後に run で実行したいコマンドを書きます。</p>
-  <dl>
-    <dt>/execute as <対象> run <コマンド></dt><dd>as：実行者を変えます。例：<code>/execute as @a run say こんにちは</code>で全員が発言します。</dd>
-    <dt>/execute at <対象> run <コマンド></dt><dd>at：実行する位置を変えます。as だけでは位置は変わらないため、<code>as @e[type=cow] at @s</code> のようにセットで使います。</dd>
-    <dt>/execute if|unless <条件> run <コマンド></dt><dd>条件を満たす（if）、満たさない（unless）ときだけ実行します。例：<code>if block ~ ~-1 ~ minecraft:grass_block</code></dd>
-    <dt>/execute positioned <x y z> run <コマンド></dt><dd>positioned：指定座標を実行位置にします。</dd>
-    <dt>/execute store result <保存先> run <コマンド></dt><dd>store：コマンドの結果をスコアなどに保存します。</dd>
-    <dt>/execute as @a at @s if block ~ ~-1 ~ minecraft:gold_block run effect give @s speed 5 1</dt><dd>組み合わせの例：金ブロックの上に立っているプレイヤー全員に速度上昇を付けます。</dd>
-  </dl>
-</section>
 <footer>コマンドの実行にはチートの許可（OP権限）が必要です。バージョンによって書式が変わる場合があります。<br>x y z は座標、~ は現在位置からの相対座標です。</footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="app.js"></script>

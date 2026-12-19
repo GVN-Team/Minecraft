@@ -1,5 +1,18 @@
 
 const API_BASE="https://minecraft-server.yuina070788.workers.dev";
+// アイコン画像そのものも端末に保存しておく（Discordのように、開いた瞬間に通信なしで表示）
+let iconImg=null;try{iconImg=JSON.parse(localStorage.getItem("mc_iconimg")||"null")}catch(_){}
+const iconSrc=u=>u&&iconImg&&iconImg.url===u&&iconImg.data?iconImg.data:u;
+async function cacheIcon(u){
+  try{
+    if(!u){iconImg=null;localStorage.removeItem("mc_iconimg");return}
+    if(iconImg&&iconImg.url===u)return;
+    const r=await fetch(u);if(!r.ok)return;
+    const b=await r.blob();if(b.size>400000)return;
+    const data=await new Promise((ok,ng)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=ng;f.readAsDataURL(b)});
+    iconImg={url:u,data};localStorage.setItem("mc_iconimg",JSON.stringify(iconImg));
+  }catch(_){}
+}
 let iconUrl=null,pendingCred=null,acct={name:"",hasPassword:false},dmUnread=0,dmTimer=null,dmLast="",userPlan=null,userUntil=0;
 function flag(on){return `<svg class="flag" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z" fill="${on?"currentColor":"none"}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`}
 const CATS={basic:["基本","var(--c-basic)"],item:["アイテム","var(--c-item)"],world:["ワールド","var(--c-world)"],move:["移動・探索","var(--c-move)"],build:["建築","var(--c-build)"],system:["システム","var(--c-system)"]};
@@ -148,10 +161,10 @@ async function api(path,opt={}){
 }
 async function loadMe(){
   if(!user)return;
-  try{const r=await api("/api/me");if(r.ok){const d=await r.json();iconUrl=d.icon||null;acct={name:d.name||"",hasPassword:!!d.hasPassword};dmUnread=d.dmUnread||0;userPlan=d.plan||"COPPER";userUntil=d.planUntil||0;saveCache();bar();renderPlans()}}catch(_){}
+  try{const r=await api("/api/me");if(r.ok){const d=await r.json();iconUrl=d.icon||null;cacheIcon(iconUrl);acct={name:d.name||"",hasPassword:!!d.hasPassword};dmUnread=d.dmUnread||0;userPlan=d.plan||"COPPER";userUntil=d.planUntil||0;saveCache();bar();renderPlans()}}catch(_){}
 }
 function bar(){
-  const cu=user||ghost;const av=cu?`<button class="avatar" id="av" aria-label="メニュー" aria-haspopup="menu">${iconUrl?`<img src="${esc(iconUrl)}" alt="" decoding="async" fetchpriority="high">`:esc((cu.displayName||"?").slice(0,1).toUpperCase())}</button>${dmUnread?'<i class="dot"></i>':""}<div class="menu" id="menu" role="menu" hidden><div class="menu-name">${esc(cu.displayName||"ログイン中")}</div><button role="menuitem" data-m="icon">アイコンを変更</button><button role="menuitem" data-m="dm">公式DM${dmUnread?` (${dmUnread})`:""}</button><button role="menuitem" data-m="settings">設定</button><button role="menuitem" data-m="logout">ログアウト</button></div>`:"";
+  const cu=user||ghost;const av=cu?`<button class="avatar" id="av" aria-label="メニュー" aria-haspopup="menu">${iconUrl?`<img src="${esc(iconSrc(iconUrl))}" alt="">`:esc((cu.displayName||"?").slice(0,1).toUpperCase())}</button>${dmUnread?'<i class="dot"></i>':""}<div class="menu" id="menu" role="menu" hidden><div class="menu-name">${esc(cu.displayName||"ログイン中")}</div><button role="menuitem" data-m="icon">アイコンを変更</button><button role="menuitem" data-m="dm">公式DM${dmUnread?` (${dmUnread})`:""}</button><button role="menuitem" data-m="settings">設定</button><button role="menuitem" data-m="logout">ログアウト</button></div>`:"";
   $("authbar").innerHTML=`<div class="left">${av}</div>`+(cu?"":`<span>ログインで保存を同期</span><button class="bk" id="li">ログイン</button>`);
 }
 $("authbar").addEventListener("click",e=>{
@@ -175,7 +188,7 @@ $("iconfile").addEventListener("change",async e=>{
     const blob=await new Promise(r=>c.toBlob(r,"image/png"));
     const r=await api("/api/icon",{method:"POST",headers:{"Content-Type":"image/png"},body:blob});
     if(!r.ok)throw 0;
-    iconUrl=(await r.json()).icon;bar();if(!$("settings").hidden)renderSettings();
+    iconUrl=(await r.json()).icon;cacheIcon(iconUrl);bar();if(!$("settings").hidden)renderSettings();
   }catch(_){alert("アイコンを変更できませんでした")}
 });
 
@@ -188,6 +201,7 @@ const OPTS={theme:[["auto","自動"],["light","ライト"],["dark","ダーク"]]
 function applySettings(){
   const r=document.documentElement;
   if(S.theme==="auto")r.removeAttribute("data-theme");else r.setAttribute("data-theme",S.theme);
+  if(window.siteIcons)siteIcons();
   document.body.style.zoom=S.size;
   r.classList.toggle("no-motion",S.motion==="off");
 }
@@ -195,7 +209,7 @@ function saveS(){try{localStorage.setItem("mc_settings",JSON.stringify(S))}catch
 function renderSettings(){
   const seg=(k,l)=>`<div class="srow"><div class="slabel">${l}</div><div class="seg">${OPTS[k].map(([v,t])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${S[k]===v}">${t}</button>`).join("")}</div></div>`;
   const raw=((acct.name||((user||ghost)&&(user||ghost).displayName))||"").trim(),nm=esc(raw);
-  const who=`<div class="profile">${iconUrl?`<img src="${esc(iconUrl)}" alt="">`:`<div class="ph">${esc((raw||"?").slice(0,1).toUpperCase())}</div>`}<div><div class="pname">${nm||"名前が未設定です"}</div><div class="psub">ログイン中${userPlan?` · ${userPlan}${userUntil?`（あと${Math.max(0,Math.ceil((userUntil-Date.now())/864e5))}日）`:""}`:""}</div></div></div>`;
+  const who=`<div class="profile">${iconUrl?`<img src="${esc(iconSrc(iconUrl))}" alt="">`:`<div class="ph">${esc((raw||"?").slice(0,1).toUpperCase())}</div>`}<div><div class="pname">${nm||"名前が未設定です"}</div><div class="psub">ログイン中${userPlan?` · ${userPlan}${userUntil?`（あと${Math.max(0,Math.ceil((userUntil-Date.now())/864e5))}日）`:""}`:""}</div></div></div>`;
   $("setbody").innerHTML=`
   <section class="card"><h3>アカウント</h3>${who}
     <div class="srow"><div class="slabel">名前</div><div class="line"><input id="setname" class="set-input" maxlength="20" placeholder="2〜20文字" value="${nm}"><button class="bk" data-a="savename">保存</button></div></div>
@@ -243,7 +257,7 @@ $("settings").addEventListener("click",async e=>{
       $("setpw").value="";acct.hasPassword=true;renderSettings();alert("パスワードを設定しました");
     }catch(e){alert(e.code==="auth/user-mismatch"?"別のアカウントでログインされたため、変更できません":"再ログインに失敗しました")}
   }
-  if(a==="delicon"&&user){try{const r=await api("/api/icon",{method:"DELETE"});if(r.ok){iconUrl=null;bar();renderSettings()}}catch(_){alert("削除できませんでした")}}
+  if(a==="delicon"&&user){try{const r=await api("/api/icon",{method:"DELETE"});if(r.ok){iconUrl=null;cacheIcon(null);bar();renderSettings()}}catch(_){alert("削除できませんでした")}}
   if(a==="clearsaved"&&confirm("保存したコマンドをすべて削除しますか？")){saved.clear();persist();render()}
   if(a==="logout"&&auth){closeSettings();auth.signOut()}
   if(a==="qrissue"&&window.qrIssue)qrIssue();
@@ -322,7 +336,7 @@ setInterval(async()=>{   // 画面を開いていない間も、1分ごとに新
 
 // ===== プランごとの「VIEW」と「DMで購入」 =====
 const RANKS={COPPER:0,IRON:1,GOLD:2,DIAMOND:3,NETHERITE:4,COMMAND:5};
-const BUYABLE=new Set(["DIAMOND","NETHERITE","COMMAND"]);   // IRON・GOLDは、中身ができるまで購入できない
+const BUYABLE=new Set(["IRON","DIAMOND","NETHERITE","COMMAND"]);   // GOLDは、中身ができるまで購入できない
 function renderPlans(){
   document.querySelectorAll(".pact").forEach(el=>{
     const p=el.dataset.plan,b=document.createElement("button");
@@ -340,10 +354,22 @@ function pvItem(title,text,btn){
   if(btn)d.append(btn);return d;
 }
 function worldBtn(file){const b=document.createElement("button");b.className="bk go";b.textContent="ワールドを取得";b.addEventListener("click",()=>dl(file,b));return b}
+// 有料の中身は、サーバーでプランを確認してから受け取る（端末には保存しない）
+async function loadPaid(id,box){
+  const ph=document.createElement("p");ph.className="hint";ph.textContent="読み込み中…";box.append(ph);
+  try{
+    const r=await api("/api/content",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id})});
+    if(ph.parentNode!==box)return;
+    if(r.status===403){ph.textContent="このプランでは見られません。プランの期限が切れているかもしれません。";return}
+    if(!r.ok)throw new Error("content");
+    const d=await r.json();
+    const wrap=document.createElement("div");wrap.innerHTML=d.html;ph.replaceWith(wrap);
+  }catch(e){ph.textContent="読み込めませんでした。通信を確認して、もう一度開いてください。"}
+}
 function openPlanView(p){
   if(p==="COPPER"){openViewer();return}   // 銅は、コマンド一覧の一番下に「ワールドを取得」がある
   const box=$("pvb");box.replaceChildren();$("pvt").textContent=p;
-  if(p==="IRON"){const g=$("execute").cloneNode(true);g.hidden=false;g.removeAttribute("id");box.append(g)}
+  if(p==="IRON")loadPaid("iron-execute",box);
   else if(p==="GOLD")box.append(pvItem("execute の実用コマンド50個","準備中です。できあがったら、ここに追加されます。"));
   else if(p==="DIAMOND")box.append(pvItem("仕掛けワールド「天罰の隕石」","夜と雷雨の中、地面に炎の輪が広がり、空から巨大隕石が落ちて、エンドクリスタルの連続爆発で地形が砕けます。釣竿を投げると始まります。",worldBtn("meteor.mcworld")));
   else if(p==="NETHERITE"){
