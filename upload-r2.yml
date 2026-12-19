@@ -1,0 +1,42 @@
+name: Upload files to R2
+on:
+  push:
+    branches: [Backend, backend]
+  workflow_dispatch:
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Upload .mcworld files to R2 via Worker
+        env:
+          WORKER_URL: https://minecraft-server.yuina070788.workers.dev
+          UPLOAD_TOKEN: ${{ secrets.UPLOAD_TOKEN }}
+        run: |
+          if [ -z "$UPLOAD_TOKEN" ]; then
+            echo "::error::GitHub secret UPLOAD_TOKEN is empty (Settings > Secrets and variables > Actions > Repository secrets)"
+            exit 1
+          fi
+          shopt -s nullglob
+          files=(files/*.mcworld)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "::error::no .mcworld file in files/ (found: $(ls files 2>&1 | tr '\n' ' '))"
+            exit 1
+          fi
+          for f in "${files[@]}"; do
+            name=$(basename "$f")
+            ok=0
+            for i in 1 2 3 4 5 6; do
+              code=$(curl -sS -o /tmp/res.txt -w "%{http_code}" -X PUT \
+                -H "Authorization: Bearer $UPLOAD_TOKEN" \
+                --data-binary @"$f" "$WORKER_URL/api/upload/$name" || echo 000)
+              echo "attempt $i for $name: HTTP $code $(cat /tmp/res.txt 2>/dev/null)"
+              if [ "$code" = "200" ]; then ok=1; break; fi
+              if [ "$code" = "401" ] || [ "$code" = "403" ]; then break; fi
+              sleep 20
+            done
+            if [ "$ok" -ne 1 ]; then
+              echo "::error::upload of $name failed: HTTP $code $(cat /tmp/res.txt 2>/dev/null)"
+              exit 1
+            fi
+          done
