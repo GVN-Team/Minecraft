@@ -1,6 +1,6 @@
 // 英語の文字のフォントを、文字の並び（半角の連なり）ごとに分ける
-//   全部大文字（例：COPPER、NOT AN OFFICIAL…）→ Minecraft Fifty Solid（.en-u）
-//   小文字が1つでも入っている（例：execute as @a、Plan IRON）→ Monocraft（詰めた版）（.en-l）
+//   英語だけの文で、全部大文字（例：COPPER、NOT AN OFFICIAL…）→ Minecraft Fifty Solid（.en-u）
+//   小文字が1つでも入っている（例：execute as @a、Plan IRON）、または日本語の文の中にある英語（例：IRONのVIEW、運営DM）→ Monocraft（詰めた版）（.en-l）
 // 日本語で区切られたところが、1つの「並び」。画面に出た文字は、あとから増えても自動で振り分ける。
 (function(){
   const SKIP="script,style,textarea,option,title,noscript,svg,.en-u,.en-l";
@@ -9,6 +9,7 @@
     const v=node.nodeValue;
     if(!HAS.test(v))return;
     const p=node.parentElement;if(!p||p.closest(SKIP))return;
+    const jp=/[^\x00-\x7F]/.test(v)||!!p.closest(".view");   // 「VIEW」ボタンも Monocraft。 日本語の文の中の英語は、全部大文字でも Monocraft（例：「IRONのVIEW」「運営DM」）
     let last=0,frag=null;
     for(const m of v.matchAll(/[\x20-\x7E]+/g)){
       const seg=m[0];if(!HAS.test(seg))continue;
@@ -17,7 +18,7 @@
       if(!frag)frag=document.createDocumentFragment();
       if(s>last)frag.append(v.slice(last,s));
       const sp=document.createElement("span");
-      sp.className=/[a-z]/.test(core)?"en-l":"en-u";
+      sp.className=jp||/[a-z]/.test(core)?"en-l":"en-u";
       sp.textContent=core;frag.append(sp);last=e;
     }
     if(!frag)return;

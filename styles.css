@@ -258,3 +258,9 @@ a.bk{display:block;text-align:center;text-decoration:none;margin-top:12px}
 .site-foot p{margin:0 0 8px}
 .site-foot a{color:inherit;text-decoration:underline}
 html{font-synthesis:none;font-variant-ligatures:none}   /* Monocraftの「->」「>=」などの合字（つなげ字）は使わない。太字も無理に作らない */   /* マイクラ風フォントは太字がないので、無理に太くしてにじませない */
+[hidden]{display:none !important}   /* display を指定した部品でも、hidden のときは必ず隠す（「確認中」が最初から出ていた原因） */
+.bk.ok{color:#000;text-shadow:none;background:#3f9a56;box-shadow:inset -3px -3px 0 #25693a,inset 3px 3px 0 #7fd593}   /* 「追加する」：色だけ緑。大きさは、ほかのボタンと同じ */
+/* 明朝体を、ほんの少しにじませて、きれいすぎないように（やめるときは、この3行を消す） */
+p,li,dd,summary{text-shadow:.35px .25px .6px currentColor}
+.en-l,.en-u,code{text-shadow:none}
+.plan button.view{font-size:19px;padding:11px 16px;letter-spacing:.04em}   /* VIEWなどのボタンの文字を、少し大きく */

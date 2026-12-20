@@ -306,28 +306,67 @@ function openDM(plan){
   loadDMmsgs(true);clearInterval(dmTimer);dmTimer=setInterval(()=>loadDMmsgs(false),5000);
 }
 function closeDM(){$("dm").hidden=true;document.body.style.overflow="";clearInterval(dmTimer)}
+let dmServer=[],dmReadT=0,dmPending=[],dmSeq=0,dmBusy=false;
+async function fetchDM(){
+  const r=await api("/api/dm");if(!r.ok)return false;
+  const d=await r.json();dmServer=d.msgs;dmReadT=d.readT||0;return true;
+}
 async function loadDMmsgs(force){
   if(!user)return;
-  try{
-    const r=await api("/api/dm");if(!r.ok)return;const d=await r.json();
-    if(dmUnread){dmUnread=0;bar()}
-    const sig=JSON.stringify(d.msgs.map(m=>m.t));if(!force&&sig===dmLast)return;dmLast=sig;
-    const box=$("dmlist"),near=box.scrollHeight-box.scrollTop-box.clientHeight<80;
-    box.replaceChildren();
-    if(!d.msgs.length){const p=document.createElement("p");p.className="hint";p.textContent="購入の相談や質問を、ここから直接送れます。お支払い方法は、PayPay または Kyash です。手順は、ここでご案内します。";box.append(p)}
-    for(const m of d.msgs){const el=document.createElement("div");el.className="msg "+(m.from==="user"?"me":"adm");el.textContent=m.text;const tm=document.createElement("time");tm.textContent=fmtT(m.t);el.append(tm);box.append(el)}
-    if(force||near)box.scrollTop=box.scrollHeight;
-  }catch(_){}
+  try{if(!(await fetchDM()))return;if(dmUnread){dmUnread=0;bar()}renderDM(force)}catch(_){}
+}
+// 自分のメッセージの下：送信中 → （送れたら何も出さない）→ 相手が読んだら「既読」
+function renderDM(force){
+  const sig=JSON.stringify([dmServer.map(m=>m.t),dmReadT,dmPending.map(p=>[p.id,p.state])]);
+  if(!force&&sig===dmLast)return;dmLast=sig;
+  const box=$("dmlist"),near=box.scrollHeight-box.scrollTop-box.clientHeight<80;
+  box.replaceChildren();
+  if(!dmServer.length&&!dmPending.length){const p=document.createElement("p");p.className="hint";p.textContent="購入の相談や質問を、ここから直接送れます。お支払い方法は、PayPay または Kyash です。手順は、ここでご案内します。";box.append(p)}
+  const add=(cls,text,label,onclick)=>{
+    const el=document.createElement("div");el.className="msg "+cls;el.textContent=text;
+    const tm=document.createElement("time");tm.textContent=label;el.append(tm);
+    if(onclick){el.style.cursor="pointer";el.addEventListener("click",onclick)}
+    box.append(el);
+  };
+  for(const m of dmServer){
+    const mine=m.from==="user";
+    add(mine?"me":"adm",m.text,fmtT(m.t)+(mine&&m.t<=dmReadT?"　既読":""));
+  }
+  for(const p of dmPending){
+    if(p.state==="sending")add("me",p.text,fmtT(p.t)+"　送信中");
+    else add("me failed",p.text,"送信できませんでした。タップで再送",()=>{p.state="sending";renderDM(true);pumpDM()});
+  }
+  if(force||near)box.scrollTop=box.scrollHeight;
 }
 $("dmclose").addEventListener("click",closeDM);
-$("dmsend").addEventListener("click",async()=>{
-  const t=$("dmtext").value.trim();if(!t||!user)return;$("dmsend").disabled=true;
-  try{
-    const r=await api("/api/dm",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:t})});
-    if(r.status===429)alert("少し待ってから送ってください");else if(r.ok){$("dmtext").value="";await loadDMmsgs(true)}else alert("送信できませんでした");
-  }catch(_){alert("送信できませんでした")}
-  $("dmsend").disabled=false;
+// 押したらすぐ画面に出す（「送信中」）。裏で順番に送る
+$("dmsend").addEventListener("click",()=>{
+  const t=$("dmtext").value.trim();if(!t||!user)return;
+  dmPending.push({id:++dmSeq,text:t,t:Date.now(),state:"sending"});
+  $("dmtext").value="";renderDM(true);pumpDM();
 });
+async function pumpDM(){
+  if(dmBusy)return;dmBusy=true;
+  try{
+    for(;;){
+      const p=dmPending.find(x=>x.state==="sending");if(!p)break;
+      let ok=false;
+      for(let n=0;n<3;n++){
+        try{
+          const r=await api("/api/dm",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:p.text})});
+          if(r.status===429){await new Promise(z=>setTimeout(z,1700));continue}  // 続けて送りすぎ：少し待って、もう一度
+          ok=r.ok;break;
+        }catch(_){break}
+      }
+      if(ok){
+        let got=false;try{got=await fetchDM()}catch(_){}
+        if(!got)dmServer=dmServer.concat([{from:"user",text:p.text,t:Date.now()}]);   // 取得に失敗しても、消さずに残す（次の更新で本物に入れかわる）
+        dmPending=dmPending.filter(x=>x!==p);
+      }else p.state="failed";
+      renderDM(true);
+    }
+  }finally{dmBusy=false}
+}
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("dm").hidden)closeDM()});
 setInterval(async()=>{   // 画面を開いていない間も、1分ごとに新着を確認して印を出す
   if(!user||!$("dm").hidden)return;
