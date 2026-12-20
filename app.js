@@ -164,7 +164,7 @@ async function loadMe(){
   try{const r=await api("/api/me");if(r.ok){const d=await r.json();iconUrl=d.icon||null;cacheIcon(iconUrl);acct={name:d.name||"",hasPassword:!!d.hasPassword};dmUnread=d.dmUnread||0;userPlan=d.plan||"COPPER";userUntil=d.planUntil||0;saveCache();bar();renderPlans()}}catch(_){}
 }
 function bar(){
-  const cu=user||ghost;const av=cu?`<button class="avatar" id="av" aria-label="メニュー" aria-haspopup="menu">${iconUrl?`<img src="${esc(iconSrc(iconUrl))}" alt="">`:esc((cu.displayName||"?").slice(0,1).toUpperCase())}</button>${dmUnread?'<i class="dot"></i>':""}<div class="menu" id="menu" role="menu" hidden><div class="menu-name">${esc(cu.displayName||"ログイン中")}</div><button role="menuitem" data-m="icon">アイコンを変更</button><button role="menuitem" data-m="dm">公式DM${dmUnread?` (${dmUnread})`:""}</button><button role="menuitem" data-m="settings">設定</button><button role="menuitem" data-m="logout">ログアウト</button></div>`:"";
+  const cu=user||ghost;const av=cu?`<button class="avatar" id="av" aria-label="メニュー" aria-haspopup="menu">${iconUrl?`<img src="${esc(iconSrc(iconUrl))}" alt="">`:esc((cu.displayName||"?").slice(0,1).toUpperCase())}</button>${dmUnread?'<i class="dot"></i>':""}<div class="menu" id="menu" role="menu" hidden><div class="menu-name">${esc(cu.displayName||"ログイン中")}</div><button role="menuitem" data-m="icon">アイコンを変更</button><button role="menuitem" data-m="dm">運営DM${dmUnread?` (${dmUnread})`:""}</button><button role="menuitem" data-m="settings">設定</button><button role="menuitem" data-m="logout">ログアウト</button></div>`:"";
   $("authbar").innerHTML=`<div class="left">${av}</div>`+(cu?"":`<span>ログインで保存を同期</span><button class="bk" id="li">ログイン</button>`);
 }
 $("authbar").addEventListener("click",e=>{
@@ -297,7 +297,7 @@ $("lgo").addEventListener("click",async()=>{
   }catch(e){$("lmsg").textContent="ログインに失敗しました："+(e.code||"")}
 });
 
-// ===== 公式DM（ログインした人だけ。購入の相談もここから）=====
+// ===== 運営DM（ログインした人だけ。購入の相談もここから）=====
 function fmtT(t){return new Date(t).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}
 function openDM(plan){
   if(!user){$("login").hidden=false;return}
@@ -314,7 +314,7 @@ async function loadDMmsgs(force){
     const sig=JSON.stringify(d.msgs.map(m=>m.t));if(!force&&sig===dmLast)return;dmLast=sig;
     const box=$("dmlist"),near=box.scrollHeight-box.scrollTop-box.clientHeight<80;
     box.replaceChildren();
-    if(!d.msgs.length){const p=document.createElement("p");p.className="hint";p.textContent="購入の相談や質問を、ここから直接送れます。お支払いもここでやり取りします。";box.append(p)}
+    if(!d.msgs.length){const p=document.createElement("p");p.className="hint";p.textContent="購入の相談や質問を、ここから直接送れます。お支払い方法は、PayPay または Kyash です。手順は、ここでご案内します。";box.append(p)}
     for(const m of d.msgs){const el=document.createElement("div");el.className="msg "+(m.from==="user"?"me":"adm");el.textContent=m.text;const tm=document.createElement("time");tm.textContent=fmtT(m.t);el.append(tm);box.append(el)}
     if(force||near)box.scrollTop=box.scrollHeight;
   }catch(_){}
@@ -336,7 +336,7 @@ setInterval(async()=>{   // 画面を開いていない間も、1分ごとに新
 
 // ===== プランごとの「VIEW」と「DMで購入」 =====
 const RANKS={COPPER:0,IRON:1,GOLD:2,DIAMOND:3,NETHERITE:4,COMMAND:5};
-const BUYABLE=new Set(["IRON","DIAMOND","NETHERITE","COMMAND"]);   // GOLDは、中身ができるまで購入できない
+const BUYABLE=new Set(["IRON"]);   // ワールドが入るプラン（DIAMOND以上）は、Mojangへの確認が取れるまで購入できない。GOLDは中身ができるまで
 function renderPlans(){
   document.querySelectorAll(".pact").forEach(el=>{
     const p=el.dataset.plan,b=document.createElement("button");
@@ -369,7 +369,10 @@ async function loadPaid(id,box){
 function openPlanView(p){
   if(p==="COPPER"){openViewer();return}   // 銅は、コマンド一覧の一番下に「ワールドを取得」がある
   const box=$("pvb");box.replaceChildren();$("pvt").textContent=p;
-  if(p==="IRON")loadPaid("iron-execute",box);
+  if(p==="IRON"){
+    box.append(pvItem("練習ワールド「executeラボ」","台のボタンを押すと、その場で execute が動いて、チャットにやさしい説明が出ます。「もし○○の座標に△△のブロックがあったら、ゾンビを出す」のような条件つきの命令も、実際に試せます。コマンドブロックの中身は、そのまま読めて、書きかえられます。",worldBtn("iron-execute.mcworld")));
+    loadPaid("iron-execute",box);
+  }
   else if(p==="GOLD")box.append(pvItem("execute の実用コマンド50個","準備中です。できあがったら、ここに追加されます。"));
   else if(p==="DIAMOND")box.append(pvItem("仕掛けワールド「天罰の隕石」","夜と雷雨の中、地面に炎の輪が広がり、空から巨大隕石が落ちて、エンドクリスタルの連続爆発で地形が砕けます。釣竿を投げると始まります。",worldBtn("meteor.mcworld")));
   else if(p==="NETHERITE"){
@@ -377,7 +380,7 @@ function openPlanView(p){
     box.append(pvItem("30〜100コマンドのセット50個","準備中です。できあがったら、ここに追加されます。"));
   }else if(p==="COMMAND"){
     const b=document.createElement("button");b.className="bk go";b.textContent="DMで相談する";b.addEventListener("click",()=>{closePV();openDM("COMMAND")});
-    box.append(pvItem("完全オーダーメイド","作ってほしいコマンドや仕掛けを、公式DMで相談してください。",b));
+    box.append(pvItem("完全オーダーメイド","作ってほしいコマンドや仕掛けを、運営DMで相談してください。",b));
   }
   $("pv").hidden=false;$("pv").scrollTop=0;document.body.style.overflow="hidden";
 }
