@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>管理</title>
+<link rel="manifest" href="/admin.webmanifest">
+<link rel="apple-touch-icon" href="/admin-icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="管理">
+<meta name="theme-color" content="#14181a">
+<link rel="stylesheet" href="/styles.css">
+<style>
+.adm{max-width:680px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top,0px)) 16px calc(28px + env(safe-area-inset-bottom,0px))}
+.adm h1{font-family:var(--px);font-weight:400;font-size:28px;margin:0 0 12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.a-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 14px;flex-wrap:wrap}
+.a-item{display:block;width:100%;text-align:left;font:inherit;background:var(--surface);color:var(--ink);border:0;padding:12px 14px;margin:0 0 8px;box-shadow:inset 0 0 0 2px var(--line);cursor:pointer}
+.a-item .n{display:flex;justify-content:space-between;gap:8px;font-weight:700}
+.a-item .l{font-size:13.5px;color:var(--muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge2{background:#e5483b;color:#fff;font-size:12px;padding:1px 8px;margin-left:6px}
+.plan2{font-size:12px;color:var(--accent);font-weight:400}
+.a-plan{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 16px;border-bottom:1px solid var(--line)}
+.a-plan select{flex:1;min-width:0}
+.a-uid{font:12px "MC Eng",ui-monospace,Menlo,Consolas,monospace;color:var(--muted);padding:6px 16px 0;word-break:break-all}
+.a-msg{font-size:13px;color:var(--accent);padding:4px 16px 0;min-height:1em}
+</style>
+</head>
+<body>
+<main class="adm">
+  <section id="notif" class="card" hidden>
+    <h3>通知</h3>
+    <p style="margin:0 0 12px">新しいDMが届いたら、プッシュ通知で知らせますか？</p>
+    <button class="bk" id="allow">通知を許可する</button>
+  </section>
+  <section id="gate" class="card">
+    <h1>管理</h1>
+    <input id="pw" type="password" class="set-input" placeholder="管理者パスワード" autocomplete="current-password" style="display:block;width:100%;margin:6px 0 10px">
+    <button class="bk" id="go">開く</button>
+    <p id="gmsg" class="hint" style="margin:10px 0 6px"></p>
+    <p class="hint" style="margin:0">ログインは、この端末に30日間保存されます。</p>
+  </section>
+  <section id="app" hidden>
+    <div class="a-top"><h1 style="margin:0">DM一覧</h1><div class="row"><button class="bk" id="ptest">通知テスト</button><button class="bk" id="out">ログアウト</button></div></div>
+    <div id="list"></div>
+  </section>
+</main>
+<div class="dm" id="thread" hidden role="dialog" aria-label="DM">
+  <div class="dm-top"><button class="bk" id="tback">← 戻る</button><strong id="tname">DM</strong></div>
+  <div class="a-uid" id="tuid"></div>
+  <div class="a-plan"><select id="plansel" class="set-input"><option>COPPER</option><option>IRON</option><option>GOLD</option><option>DIAMOND</option><option>NETHERITE</option><option>COMMAND</option></select><select id="dursel" class="set-input"><option value="0">無期限</option><option value="7">7日</option><option value="30">30日</option><option value="90">90日</option><option value="365">365日</option></select><button class="bk" id="plango">付与</button><button class="bk" id="plandel">剥奪</button></div>
+  <div class="a-msg" id="pmsg"></div>
+  <div class="dm-list" id="tlist"></div>
+  <div class="dm-send"><textarea id="ttext" rows="2" maxlength="2000" placeholder="返信"></textarea><button class="bk" id="tsend">送信</button></div>
+</div>
+<script>
+const API="https://minecraft-server.yuina070788.workers.dev";
+const $=id=>document.getElementById(id);
+const getTok=()=>{try{const t=JSON.parse(localStorage.getItem("adm")||"null");return t&&t.exp>Date.now()/1000?t.token:null}catch(_){return null}};
+let pollT=null,cur=null,listSig="",thrSig="";
+function logout(){localStorage.removeItem("adm");clearInterval(pollT);cur=null;$("app").hidden=true;$("thread").hidden=true;$("gate").hidden=false;document.body.style.overflow=""}
+async function api(path,opt={}){
+  const t=getTok();
+  const r=await fetch(API+path,{...opt,headers:{"Content-Type":"application/json",...(t?{Authorization:"Bearer "+t}:{}),...(opt.headers||{})}});
+  if(r.status===401&&path!=="/api/admin/login"){logout();throw new Error("auth")}
+  return r;
+}
+const fmt=t=>new Date(t).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"});
+
+function planText(plan,until){return plan+(until?"（あと"+Math.max(0,Math.ceil((until-Date.now())/864e5))+"日）":"")}
+// ---- ログイン（パスワードはサーバーの環境変数 ADMIN_PASSWORD と照合される）----
+async function login(){
+  const pw=$("pw").value;if(!pw)return;$("go").disabled=true;$("gmsg").textContent="";
+  try{
+    const r=await fetch(API+"/api/admin/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:pw})});
+    if(r.status===429)$("gmsg").textContent="失敗が続いたため、15分ほどロックされています。";
+    else if(r.status===503)$("gmsg").textContent="管理者パスワードが、サーバーに設定されていません。";
+    else if(!r.ok)$("gmsg").textContent="パスワードが違います。";
+    else{const {token}=await r.json();localStorage.setItem("adm",JSON.stringify({token,exp:Number(token.split(".")[0])}));$("pw").value="";start()}
+  }catch(_){$("gmsg").textContent="通信できませんでした。"}
+  $("go").disabled=false;
+}
+$("go").addEventListener("click",login);
+$("pw").addEventListener("keydown",e=>{if(e.key==="Enter")login()});
+$("out").addEventListener("click",logout);
+
+// ---- DM一覧 ----
+function start(){
+  $("gate").hidden=true;$("app").hidden=false;listSig="";loadList();
+  clearInterval(pollT);pollT=setInterval(()=>{loadList();if(cur)loadThread(false)},5000);
+  syncPush();
+}
+async function loadList(){
+  try{
+    const r=await api("/api/admin/dms");const d=await r.json();
+    const sig=JSON.stringify(d.dms);if(sig===listSig)return;listSig=sig;
+    const box=$("list");box.replaceChildren();
+    if(!d.dms.length){const p=document.createElement("p");p.className="hint";p.textContent="まだDMはありません。";box.append(p)}
+    for(const c of d.dms){
+      const b=document.createElement("button");b.className="a-item";
+      const n=document.createElement("div");n.className="n";
+      const nm=document.createElement("span");nm.textContent=c.name;
+      const right=document.createElement("span");
+      const pl=document.createElement("span");pl.className="plan2";pl.textContent=planText(c.plan,c.until);right.append(pl);
+      if(c.unread){const u=document.createElement("span");u.className="badge2";u.textContent=c.unread;right.append(u)}
+      n.append(nm,right);
+      const l=document.createElement("div");l.className="l";l.textContent=(c.lastFrom==="admin"?"あなた：":"")+c.last+"　"+fmt(c.lastT);
+      b.append(n,l);b.addEventListener("click",()=>openThread(c));box.append(b);
+    }
+  }catch(_){}
+}
+
+// ---- 1人との会話・返信・プラン付与 ----
+function openThread(c){
+  cur=c.uid;thrSig="";$("tname").textContent=c.name;$("tuid").textContent="uid: "+c.uid;$("plansel").value=c.plan;$("pmsg").textContent="";
+  $("thread").hidden=false;document.body.style.overflow="hidden";loadThread(true);
+}
+function closeThread(){cur=null;$("thread").hidden=true;document.body.style.overflow="";listSig="";loadList()}
+async function loadThread(force){
+  if(!cur)return;const uid=cur;
+  try{
+    const r=await api("/api/admin/dm?uid="+encodeURIComponent(uid));const d=await r.json();if(uid!==cur)return;
+    const sig=JSON.stringify(d.msgs.map(m=>m.t));if(!force&&sig===thrSig)return;thrSig=sig;
+    if(force){$("plansel").value=d.plan;$("pmsg").textContent="現在："+planText(d.plan,d.until)}
+    const box=$("tlist"),near=box.scrollHeight-box.scrollTop-box.clientHeight<80;box.replaceChildren();
+    for(const m of d.msgs){
+      const el=document.createElement("div");el.className="msg "+(m.from==="admin"?"me":"adm");el.textContent=m.text;
+      const tm=document.createElement("time");tm.textContent=fmt(m.t);el.append(tm);box.append(el);
+    }
+    if(force||near)box.scrollTop=box.scrollHeight;
+  }catch(_){}
+}
+$("tback").addEventListener("click",closeThread);
+$("tsend").addEventListener("click",async()=>{
+  const t=$("ttext").value.trim();if(!t||!cur)return;$("tsend").disabled=true;
+  try{const r=await api("/api/admin/dm",{method:"POST",body:JSON.stringify({uid:cur,text:t})});if(r.ok){$("ttext").value="";await loadThread(true)}else alert("送信できませんでした")}catch(_){}
+  $("tsend").disabled=false;
+});
+$("plango").addEventListener("click",async()=>{
+  if(!cur)return;const plan=$("plansel").value,days=Number($("dursel").value);
+  if(plan==="COPPER"){alert("COPPERに戻すときは「剥奪」を押してください");return}
+  if(!confirm($("tname").textContent+" に "+plan+" を付与しますか？"+(days?"（"+days+"日後に自動で剥奪）":"（無期限）")))return;
+  try{const r=await api("/api/admin/plan",{method:"POST",body:JSON.stringify({uid:cur,plan,days})});const d=await r.json();$("pmsg").textContent=r.ok?"付与しました：現在 "+planText(d.plan,d.until):"付与できませんでした"}catch(_){}
+});
+$("plandel").addEventListener("click",async()=>{
+  if(!cur)return;if(!confirm($("tname").textContent+" のプランを剥奪して、COPPERに戻しますか？"))return;
+  try{const r=await api("/api/admin/plan",{method:"POST",body:JSON.stringify({uid:cur,plan:"COPPER"})});$("pmsg").textContent=r.ok?"剥奪しました：現在 COPPER":"剥奪できませんでした";if(r.ok)$("plansel").value="COPPER"}catch(_){}
+});
+
+// ---- プッシュ通知（ホーム画面に追加したアプリとして開いたとき、最初に許可を聞く）----
+const standalone=window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+const pushOK="serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
+function u8(b64){const p="=".repeat((4-b64.length%4)%4),s=atob((b64+p).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(s,c=>c.charCodeAt(0))}
+async function subscribe(){
+  const reg=await navigator.serviceWorker.register("/sw.js");await navigator.serviceWorker.ready;
+  const {key}=await (await fetch(API+"/api/vapid")).json();
+  let sub=await reg.pushManager.getSubscription();
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(key)});
+  return sub;
+}
+async function syncPush(){   // ログイン後、許可済みならこの端末の購読をサーバーに登録する
+  if(!pushOK||Notification.permission!=="granted")return;
+  try{const sub=await subscribe();await api("/api/admin/push",{method:"POST",body:JSON.stringify({subscription:sub})})}catch(_){}
+}
+$("allow").addEventListener("click",async()=>{
+  try{const p=await Notification.requestPermission();$("notif").hidden=true;if(p==="granted"){await subscribe();if(getTok())syncPush()}}catch(_){}
+});
+$("ptest").addEventListener("click",async()=>{try{await api("/api/admin/push/test",{method:"POST"});alert("テスト通知を送りました")}catch(_){}});
+if(!standalone){   // ブラウザで開いているだけでは通知が使えないので、案内だけ出す
+  const c=$("notif");c.hidden=false;c.querySelector("p").textContent="ホーム画面に追加すると、新しいDMがプッシュ通知で届きます。（Safariの共有ボタン → ホーム画面に追加）";$("allow").hidden=true;
+}else if(pushOK&&Notification.permission==="default"){$("notif").hidden=false}   // 初回起動：まず通知の許可を聞く
+if(getTok())start();
+</script>
+</body>
+</html>

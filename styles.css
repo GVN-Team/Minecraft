@@ -1,4 +1,5 @@
-@font-face{font-family:"Minecraft Fifty";src:url("MinecraftFifty-Solid.otf") format("opentype");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Monocraft";src:url("Monocraft.otf") format("opentype");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"MC Eng";src:url("Monocraft.otf") format("opentype");unicode-range:U+0041-005A,U+0061-007A,U+002F;font-weight:400;font-style:normal;font-display:swap}
 
 :root{
   --bg:#ffffff; --surface:#f6f7f5; --ink:#1f2a24; --muted:#5b685f; --line:#dfe3dc;
@@ -23,10 +24,10 @@
 }
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Mincho ProN","Hiragino Mincho Pro","Yu Mincho",YuMincho,"Noto Serif JP","Noto Serif CJK JP","Source Han Serif JP",serif;line-height:1.7}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"MC Eng","Hiragino Mincho ProN","Hiragino Mincho Pro","Yu Mincho",YuMincho,"Noto Serif JP","Noto Serif CJK JP","Source Han Serif JP",serif;line-height:1.7}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
 header{max-width:760px;margin:0 auto;padding:28px 16px 12px}
-h1{font-family:"Hiragino Sans","Yu Gothic",Meiryo,sans-serif;font-weight:400;font-size:clamp(28px,7vw,44px);line-height:1.2;margin:0 0 8px;letter-spacing:.04em}
+h1{font-family:"MC Eng","Hiragino Sans","Yu Gothic",Meiryo,sans-serif;font-weight:400;font-size:clamp(28px,7vw,44px);line-height:1.2;margin:0 0 8px;letter-spacing:.04em}
 header p{margin:0;color:var(--muted);font-size:14px}
 .bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding:8px 16px 10px;border-bottom:1px solid var(--line)}
 .bar-in{max-width:760px;margin:0 auto}
@@ -43,7 +44,7 @@ main{max-width:760px;margin:0 auto;padding:16px 16px 56px}
 .cmd h2{font-size:16px;margin:0 0 6px;display:flex;flex-wrap:wrap;gap:8px;align-items:baseline}
 .cmd h2 span{font-size:12px;font-weight:400;color:var(--cat)}
 .cmd p{margin:0 0 10px;font-size:14.5px}
-.syntax{display:block;background:var(--code-bg);color:var(--code-ink);font:13.5px/1.6 ui-monospace,Menlo,Consolas,monospace;padding:9px 12px;border-radius:3px;overflow-x:auto;white-space:nowrap}
+.syntax{display:block;background:var(--code-bg);color:var(--code-ink);font:13.5px/1.6 "MC Eng",ui-monospace,Menlo,Consolas,monospace;padding:9px 12px;border-radius:3px;overflow-x:auto;white-space:nowrap}
 details{margin-top:10px}
 summary{cursor:pointer;font-size:13.5px;color:var(--muted);padding:2px 0}
 .ex{display:flex;gap:8px;align-items:stretch;margin-top:8px}
@@ -58,7 +59,7 @@ footer{max-width:760px;margin:0 auto;padding:0 16px 32px;font-size:12.5px;color:
 .plans>p{margin:0 0 14px;font-size:13.5px;color:var(--muted)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
 .plan{background:var(--surface);border:1px solid var(--line);border-top:8px solid var(--t);border-radius:4px;padding:14px;display:flex;flex-direction:column}
-.plan h3{font-family:"Hiragino Sans","Yu Gothic",Meiryo,sans-serif;font-weight:400;font-size:22px;margin:0}
+.plan h3{font-family:"MC Eng","Hiragino Sans","Yu Gothic",Meiryo,sans-serif;font-weight:400;font-size:22px;margin:0}
 .price{font-size:26px;font-weight:700;margin:2px 0 8px}
 .price small{font-size:12px;font-weight:400;color:var(--muted)}
 .plan ul{margin:0 0 12px;padding-left:18px;font-size:14px;flex:1}
@@ -70,7 +71,7 @@ footer{max-width:760px;margin:0 auto;padding:0 16px 32px;font-size:12.5px;color:
 .note{font-size:12.5px;color:var(--muted);margin:12px 0 0}
 .guide{max-width:760px;margin:0 auto;padding:0 16px 32px}
 .guide dl{margin:12px 0 0}
-.guide dt{font:13.5px/1.6 ui-monospace,Menlo,Consolas,monospace;background:var(--code-bg);color:var(--code-ink);padding:6px 12px;border-radius:3px;margin-top:10px;overflow-x:auto;white-space:nowrap}
+.guide dt{font:13.5px/1.6 "MC Eng",ui-monospace,Menlo,Consolas,monospace;background:var(--code-bg);color:var(--code-ink);padding:6px 12px;border-radius:3px;margin-top:10px;overflow-x:auto;white-space:nowrap}
 .guide dd{margin:4px 0 0;font-size:14.5px}
 .badge{display:inline-block;font-size:12px;padding:1px 8px;border-radius:3px;background:#8a949c;color:#fff;vertical-align:middle;margin-left:6px}
 :root{--bg:#14181a;--surface:#1d2326;--ink:#eef2ee;--muted:#9fb0a8;--line:#323f43;--accent:#5bd17f;--accent-ink:#0c2415;--code-bg:#0b0f10;--code-ink:#d9f2c4;--grid:rgba(255,255,255,.035);--c-basic:#6fcf8e;--c-item:#e0a74f;--c-world:#6fb3e0;--c-move:#c39be6;--c-build:#e8856b;color-scheme:dark}
@@ -82,7 +83,7 @@ body{background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gr
 .ores{display:flex;gap:6px;margin:0 0 20px}
 .ores i{width:24px;height:24px;background:var(--o);box-shadow:inset -4px -4px 0 rgba(0,0,0,.3),inset 4px 4px 0 rgba(255,255,255,.3)}
 .plans{padding-bottom:28px}
-.plans h2{font-family:"Hiragino Sans","Yu Gothic",Meiryo,sans-serif;font-weight:400;font-size:26px}
+.plans h2{font-family:"MC Eng","Hiragino Sans","Yu Gothic",Meiryo,sans-serif;font-weight:400;font-size:26px}
 .plan{border:0;border-radius:0;border-top:10px solid var(--t);box-shadow:inset 0 0 0 2px var(--line),6px 6px 0 rgba(0,0,0,.35);padding:16px}
 .plan h3{color:var(--t);font-size:26px}
 .price{font-size:30px}
@@ -96,16 +97,16 @@ body{background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gr
 .viewer{position:fixed;inset:0;z-index:30;overflow:auto;background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:32px 32px}
 .viewer[hidden]{display:none}
 .viewer-top{max-width:760px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top,0px)) 16px 8px;display:flex;justify-content:space-between;align-items:center}
-.viewer-top strong{font-family:"Hiragino Sans","Yu Gothic",Meiryo,sans-serif;font-weight:400;font-size:24px}
+.viewer-top strong{font-family:"MC Eng","Hiragino Sans","Yu Gothic",Meiryo,sans-serif;font-weight:400;font-size:24px}
 .viewer .bar{top:0}
-:root{--px:"Minecraft Fifty","Hiragino Sans","Yu Gothic",Meiryo,sans-serif}
+:root{--px:"Monocraft","Hiragino Sans","Yu Gothic",Meiryo,sans-serif}
 h1,.plans h2,.plan h3,.viewer-top strong,.price,.plan button,.close,.badge{font-family:var(--px)}
 .plan h3,.price,.plan button,.badge{font-weight:400}
 .plan h3{letter-spacing:.08em;text-shadow:3px 3px 0 rgba(0,0,0,.45)}
 *{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 .plan h3{font-size:30px;overflow-wrap:anywhere}
 .price{font-size:20px}
-.plan button.view{font-size:24px;text-transform:uppercase;letter-spacing:.08em;text-shadow:2px 2px 0 #1c4a29;padding:12px 16px;font-family:"Hiragino Sans","Yu Gothic",Meiryo,sans-serif}
+.plan button.view{font-size:24px;text-transform:uppercase;letter-spacing:.08em;text-shadow:2px 2px 0 #1c4a29;padding:12px 16px;font-family:"MC Eng","Hiragino Sans","Yu Gothic",Meiryo,sans-serif}
 .bk{font-family:var(--px);font-size:15px;border:2px solid #000;border-radius:0;background:#6d6d6d;color:#fff;text-shadow:2px 2px 0 #3b3b3b;box-shadow:inset -3px -3px 0 #3b3b3b,inset 3px 3px 0 #a5a5a5;padding:9px 14px;cursor:pointer}
 .bk:focus-visible,.star:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .authbar{max-width:760px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 0;display:flex;gap:10px;justify-content:flex-end;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--muted)}
@@ -139,15 +140,15 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
 .clear[hidden]{display:none}
 .sugg{position:absolute;left:0;right:0;top:100%;margin:2px 0 0;padding:0;list-style:none;background:var(--surface);border:2px solid var(--line);z-index:6;max-height:300px;overflow:auto;box-shadow:4px 4px 0 rgba(0,0,0,.3)}
 .sugg[hidden]{display:none}
-.sugg li{padding:9px 14px;cursor:pointer;font:14px ui-monospace,Menlo,Consolas,monospace;display:flex;justify-content:space-between;gap:12px;align-items:baseline}
-.sugg li span{font:12px "Hiragino Sans","Yu Gothic",Meiryo,sans-serif;color:var(--muted);text-align:right}
-.sugg li.hd{cursor:default;font:12px "Hiragino Sans","Yu Gothic",Meiryo,sans-serif;color:var(--muted);padding:6px 14px;border-bottom:1px solid var(--line)}
+.sugg li{padding:9px 14px;cursor:pointer;font:14px "MC Eng",ui-monospace,Menlo,Consolas,monospace;display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.sugg li span{font:12px "MC Eng","Hiragino Sans","Yu Gothic",Meiryo,sans-serif;color:var(--muted);text-align:right}
+.sugg li.hd{cursor:default;font:12px "MC Eng","Hiragino Sans","Yu Gothic",Meiryo,sans-serif;color:var(--muted);padding:6px 14px;border-bottom:1px solid var(--line)}
 .sugg li[data-n]:hover{background:var(--accent);color:var(--accent-ink)}
 .sugg li[data-n]:hover span{color:var(--accent-ink)}
 .exp{margin-top:10px}
 .exp summary{font-weight:400;color:var(--muted)}
 .exp dl{margin:8px 0 0;padding-left:10px;border-left:3px solid var(--accent)}
-.exp dt{font:13.5px/1.6 ui-monospace,Menlo,Consolas,monospace;color:var(--accent);margin-top:10px}
+.exp dt{font:13.5px/1.6 "MC Eng",ui-monospace,Menlo,Consolas,monospace;color:var(--accent);margin-top:10px}
 .exp dt:first-child{margin-top:0}
 .exp dd{margin:2px 0 0;font-size:14px}
 .plan button.view.dl{margin-top:8px;background:#6d6d6d;color:#fff;box-shadow:inset -3px -3px 0 #3b3b3b,inset 3px 3px 0 #a5a5a5}
@@ -247,9 +248,10 @@ a.bk{display:block;text-align:center;text-decoration:none;margin-top:12px}
 @keyframes pkspin{to{transform:rotate(360deg)}}
 .guide h3{font-size:15px;margin:22px 0 0}
 .guide .gnote{margin:12px 0 0;padding:8px 12px;border-left:3px solid var(--accent);background:var(--surface);font-size:14px;line-height:1.7}
-.guide code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em}
+.guide code{font-family:"MC Eng",ui-monospace,Menlo,Consolas,monospace;font-size:.92em}
 .hero h1 small{display:block;font-size:.4em;font-weight:400;letter-spacing:.06em;margin-top:6px;text-shadow:none;opacity:.9}
 .disc{margin:14px 0 0;font-size:12px;line-height:1.7;color:var(--muted)}
 .site-foot{max-width:960px;margin:28px auto 0;padding:18px 16px calc(28px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);font-size:12.5px;line-height:1.8;color:var(--muted)}
 .site-foot p{margin:0 0 8px}
 .site-foot a{color:inherit;text-decoration:underline}
+html{font-synthesis:none;font-variant-ligatures:none}   /* Monocraftの「->」「>=」などの合字（つなげ字）は使わない。太字も無理に作らない */   /* マイクラ風フォントは太字がないので、無理に太くしてにじませない */
