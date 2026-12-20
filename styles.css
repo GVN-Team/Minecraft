@@ -1,5 +1,8 @@
-@font-face{font-family:"Monocraft";src:url("Monocraft.otf") format("opentype");font-weight:400;font-style:normal;font-display:swap}
-@font-face{font-family:"MC Eng";src:url("Monocraft.otf") format("opentype");unicode-range:U+0041-005A,U+0061-007A,U+002F;font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Monocraft";src:url("Monocraft-Tight.ttf") format("truetype");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"MC Eng";src:url("Monocraft-Tight.ttf") format("truetype");unicode-range:U+0041-005A,U+0061-007A,U+002F;font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"MC Upper";src:url("MinecraftFifty-Solid.otf") format("opentype");font-weight:400;font-style:normal;font-display:swap}
+.en-l{font-family:"Monocraft","Hiragino Sans","Yu Gothic",Meiryo,sans-serif}
+.en-u{font-family:"MC Upper","Hiragino Sans","Yu Gothic",Meiryo,sans-serif}
 
 :root{
   --bg:#ffffff; --surface:#f6f7f5; --ink:#1f2a24; --muted:#5b685f; --line:#dfe3dc;
