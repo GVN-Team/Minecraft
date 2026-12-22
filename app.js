@@ -18,43 +18,75 @@ function flag(on){return `<svg class="flag" viewBox="0 0 24 24" aria-hidden="tru
 const CATS={basic:["基本","var(--c-basic)"],item:["アイテム","var(--c-item)"],world:["ワールド","var(--c-world)"],move:["移動・探索","var(--c-move)"],build:["建築","var(--c-build)"],system:["システム","var(--c-system)"]};
 let DATA=[];
 let EXPL={};
+let ALIAS={};   // 読み・別名（検索用）
+let ED={};const ROWIDX=new Map();   // Java版・統合版の違い（行の番号 → {v,je,be}）
+let edition="be",showOther=false;   // 見ている版：be＝統合版／je＝Java版
+try{edition=localStorage.getItem("mc_ed")==="je"?"je":"be";showOther=localStorage.getItem("mc_edall")==="1"}catch(_){}
 const NONE="このコマンドには、切り替えて使うオプションはありません。書式の < > は必須の値、[ ] は省略できる値です。使用例の値を入れ替えて使います。";
 function ek(r){return r[1]==="scoreboard"?(r[2].includes("目標")?"scoreboard-obj":"scoreboard-pl"):r[1]}
-function explain(r){
-  const s=EXPL[ek(r)];
+function explain(r,v){
+  const s=(v&&v.expl)||EXPL[ek(r)];
   const body=s?"<dl>"+s.split("|").map(x=>{const i=x.indexOf("=");return `<dt>${esc(x.slice(0,i))}</dt><dd>${esc(x.slice(i+1))}</dd>`}).join("")+"</dl>":`<p class="ex-note">${esc(NONE)}</p>`;
   return `<details class="exp"><summary>説明</summary>${body}</details>`;
 }
 const $=id=>document.getElementById(id);
+// 画面の上に、すぐ出して、少しして消えるお知らせ（ログアウトなど）
+let toastTimer=null;
+function toast(msg){
+  const t=$("toast");t.textContent=msg;t.hidden=false;t.classList.remove("show");void t.offsetWidth;t.classList.add("show");
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>{t.classList.remove("show");setTimeout(()=>{t.hidden=true},250)},2200);
+}
 let cat="all";let saved=new Set();try{saved=new Set(JSON.parse(localStorage.getItem("mc_saved")||"[]"))}catch(_){}
 function esc(s){return s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 function chips(){
   const items=[["all","すべて"],["saved",flag(false)+"<span>保存済み</span>"],...Object.entries(CATS).map(([k,v])=>[k,v[0]])];
   $("chips").innerHTML=items.map(([k,l])=>`<button class="chip" data-k="${k}" aria-pressed="${k===cat}">${l}</button>`).join("");
 }
+function edUI(){
+  document.querySelectorAll("#ed [data-ed]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.ed===edition)));
+  const c=$("edall");if(c)c.checked=showOther;
+}
+const HAY=new Map();
+const hayOf=r=>{let h=HAY.get(r);if(!h){h=FL.hayOf(r,ALIAS[r[1]]);HAY.set(r,h)}return h};
+function setCmds(j){DATA=j.data;EXPL=j.expl;ALIAS=j.alias||{};ED=j.ed||{};HAY.clear();ROWIDX.clear();DATA.forEach((r,i)=>ROWIDX.set(r,i))}
+// いま見ている版での、そのコマンドの書き方・使えるかどうか
+function ev(r){
+  const e=ED[ROWIDX.get(r)],v=e?e.v:"both",avail=v==="both"||v===edition,o=(avail&&e&&e[edition])||{};
+  return{v,avail,name:o.name||r[1],syntax:o.syntax||r[4],example:o.example||r[5],exdesc:o.exampleDesc||r[6],expl:o.expl||"",note:o.note||""};
+}
+const edLabel=e=>e==="je"?"Java版":"統合版";
 function render(){
   if(!DATA.length){$("count").textContent="読み込み中…";$("list").innerHTML="";return}
-  const q=$("q").value.trim().toLowerCase();
-  const rows=DATA.filter(r=>(cat==="all"||(cat==="saved"?saved.has(r[1]):r[0]===cat))&&(!q||r.slice(1).join(" ").toLowerCase().includes(q)));
-  $("count").textContent=rows.length+" 件のコマンド";
-  $("list").innerHTML=rows.length?rows.map(r=>`
-  <article class="cmd" style="--cat:${CATS[r[0]][1]}">
-    <h2>/${esc(r[1])} <span>${CATS[r[0]][0]}</span><button class="star" data-id="${esc(r[1])}" aria-pressed="${saved.has(r[1])}">${flag(saved.has(r[1]))}<span>${saved.has(r[1])?"保存済み":"保存"}</span></button></h2>
+  const toks=FL.tokens($("q").value);
+  let rows=DATA.filter(r=>(cat==="all"||(cat==="saved"?saved.has(r[1]):r[0]===cat))&&(!toks.length||(h=>toks.every(t=>h.includes(t)))(hayOf(r))));
+  const hid=showOther?0:rows.filter(r=>!ev(r).avail).length;
+  if(!showOther)rows=rows.filter(r=>ev(r).avail);   // いま見ている版にないコマンドは、ふだんは出さない
+  if(toks.length)rows.sort((a,b)=>FL.relevance(b,ALIAS[b[1]],toks)-FL.relevance(a,ALIAS[a[1]],toks));   // 名前が合うものを上に
+  if(cat==="saved"&&window.orgRows)rows=orgRows(rows);
+  $("count").textContent=rows.length+" 件のコマンド"+(hid?`（${edLabel(edition==="je"?"be":"je")}にしかないもの ${hid} 件は、非表示）`:"");
+  $("list").innerHTML=rows.length?rows.map(r=>{const v=ev(r);return `
+  <article class="cmd${v.avail?"":" na"}" data-name="${esc(r[1])}" style="--cat:${CATS[r[0]][1]}">
+    <h2>/${esc(v.name)} <span>${CATS[r[0]][0]}</span>${v.v!=="both"?`<span class="edb ${v.v}">${v.v==="je"?"Java版のみ":"統合版のみ"}</span>`:""}<button class="star" data-id="${esc(r[1])}" aria-pressed="${saved.has(r[1])}">${flag(saved.has(r[1]))}<span>${saved.has(r[1])?"保存済み":"保存"}</span></button></h2>
     <p><strong>${esc(r[2])}</strong>　${esc(r[3])}</p>
-    <code class="syntax">${esc(r[4])}</code>
-    ${explain(r)}<details open><summary>使用例</summary>
-      <div class="ex"><code class="syntax">${esc(r[5])}</code><button class="copy" data-c="${esc(r[5])}">コピー</button></div>
-      <p class="ex-note">${esc(r[6])}</p>
+    ${v.avail?"":`<p class="notav">${v.v==="je"?"このコマンドは、Java版にだけあります。統合版では使えません。":"このコマンドは、統合版にだけあります。Java版では使えません。"}</p>`}
+    <code class="syntax">${esc(v.syntax)}</code>
+    ${v.note?`<p class="ex-note">${esc(v.note)}</p>`:""}
+    ${v.avail?`<div class="acts"><button class="mk" data-n="${esc(r[1])}">コマンドを作る</button><button class="sh" data-n="${esc(r[1])}">リンクを共有</button></div>`:""}
+    ${cat==="saved"&&window.orgCardHtml?orgCardHtml(r[1]):""}
+    ${explain(r,v)}<details open><summary>使用例</summary>
+      <div class="ex"><code class="syntax">${esc(v.example)}</code>${v.avail?`<button class="copy" data-c="${esc(v.example)}" data-n="${esc(r[1])}">コピー</button>`:""}</div>
+      <p class="ex-note">${esc(v.exdesc)}</p>
     </details>
-  </article>`).join(""):`<div class="empty">見つかりませんでした。別のキーワードで検索するか、カテゴリを「すべて」に戻してください。</div>`;
+  </article>`}).join(""):`<div class="empty">見つかりませんでした。別のキーワードで検索するか、カテゴリを「すべて」に戻してください。</div>`;
+  if(window.afterRender)afterRender();
 }
 $("chips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;cat=b.dataset.k;chips();render()});
 function suggest(){
-  const v=$("q").value.trim().toLowerCase(),box=$("sugg");
+  const v=FL.nz($("q").value.trim()),box=$("sugg");
   if(!v){box.hidden=true;return}
-  const names=[...new Set(DATA.map(r=>r[1]))],lc=n=>n.toLowerCase();
+  const names=[...new Set(DATA.map(r=>r[1]))],lc=n=>FL.nz(n);
   const a=names.filter(n=>lc(n).startsWith(v)).sort((x,y)=>x.length-y.length);
-  const b=names.filter(n=>!lc(n).startsWith(v)&&lc(n).includes(v));
+  const b=names.filter(n=>!lc(n).startsWith(v)&&(lc(n).includes(v)||FL.nz(ALIAS[n]||"").includes(v)));
   const list=[...a,...b].filter(n=>lc(n)!==v).slice(0,8);
   if(!list.length){box.hidden=true;return}
   box.innerHTML='<li class="hd">もしかして</li>'+list.map(n=>`<li role="option" data-n="${esc(n)}">/${esc(n)}<span>${esc(DATA.find(r=>r[1]===n)[2])}</span></li>`).join("");
@@ -75,10 +107,17 @@ $("list").addEventListener("click",async e=>{
     const t=document.createElement("textarea");t.value=b.dataset.c;document.body.appendChild(t);t.select();
     try{ok=document.execCommand("copy")}catch(_){}t.remove();
   }
-  b.textContent=ok?"コピーしました":"失敗";b.classList.toggle("done",ok);
+  b.textContent=ok?"コピーしました":"失敗";b.classList.toggle("done",ok);if(ok&&window.trackUse)trackUse(b.dataset.n);
   setTimeout(()=>{b.textContent="コピー";b.classList.remove("done")},1400);
 });
-chips();render();loadCommands();
+try{const c=JSON.parse(localStorage.getItem("mc_cmds")||"null");if(c&&c.data)setCmds(c)}catch(_){}
+chips();edUI();render();loadCommands();
+$("ed").addEventListener("click",e=>{
+  const b=e.target.closest("[data-ed]");if(!b)return;
+  edition=b.dataset.ed;try{localStorage.setItem("mc_ed",edition)}catch(_){}
+  edUI();render();toast(edLabel(edition)+"の書き方にしました");
+});
+$("edall").addEventListener("change",e=>{showOther=e.target.checked;try{localStorage.setItem("mc_edall",showOther?"1":"0")}catch(_){}render()});
 function openViewer(){$("viewer").hidden=false;document.body.style.overflow="hidden";$("viewer").scrollTop=0}
 function closeViewer(){$("viewer").hidden=true;document.body.style.overflow=""}
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("viewer").hidden)closeViewer()});
@@ -110,6 +149,7 @@ function saveCache(){
 function onUser(u){
   _authRes();
   if(window.qrAfterLogin)setTimeout(()=>qrAfterLogin(u),0);
+  if(window.featAfterUser)setTimeout(()=>featAfterUser(u),0);
   const same=!!(u&&ghost&&ghost.uid===u.uid);
   user=u;ghost=null;
   if(!same){iconUrl=null;if(!u){userPlan=null;userUntil=0;dmUnread=0}}
@@ -149,7 +189,7 @@ bar();
   els.forEach(el=>io.observe(el));
 })();
 function loadCommands(){
-  fetch(API_BASE+"/api/commands").then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{DATA=j.data;EXPL=j.expl;render()}).catch(()=>{$("count").textContent="";$("list").innerHTML='<div class="empty">コマンドを読み込めませんでした。時間をおいて、もう一度開いてください。</div>'});
+  fetch(API_BASE+"/api/commands").then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{setCmds(j);try{localStorage.setItem("mc_cmds",JSON.stringify(j))}catch(_){}render();if(window.afterCommands)afterCommands()}).catch(()=>{if(DATA.length)return;$("count").textContent="";$("list").innerHTML='<div class="empty">コマンドを読み込めませんでした。時間をおいて、もう一度開いてください。</div>'});
 }
 
 // ===== API呼び出し・アイコン・メニュー =====
@@ -161,10 +201,10 @@ async function api(path,opt={}){
 }
 async function loadMe(){
   if(!user)return;
-  try{const r=await api("/api/me");if(r.ok){const d=await r.json();iconUrl=d.icon||null;cacheIcon(iconUrl);acct={name:d.name||"",hasPassword:!!d.hasPassword};dmUnread=d.dmUnread||0;userPlan=d.plan||"COPPER";userUntil=d.planUntil||0;saveCache();bar();renderPlans()}}catch(_){}
+  try{const r=await api("/api/me");if(r.ok){const d=await r.json();iconUrl=d.icon||null;cacheIcon(iconUrl);acct={name:d.name||"",hasPassword:!!d.hasPassword};dmUnread=d.dmUnread||0;userPlan=d.plan||"COPPER";userUntil=d.planUntil||0;saveCache();bar();renderPlans();if(window.renderRecs)renderRecs()}}catch(_){}
 }
 function bar(){
-  const cu=user||ghost;const av=cu?`<button class="avatar" id="av" aria-label="メニュー" aria-haspopup="menu">${iconUrl?`<img src="${esc(iconSrc(iconUrl))}" alt="">`:esc((cu.displayName||"?").slice(0,1).toUpperCase())}</button>${dmUnread?'<i class="dot"></i>':""}<div class="menu" id="menu" role="menu" hidden><div class="menu-name">${esc(cu.displayName||"ログイン中")}</div><button role="menuitem" data-m="icon">アイコンを変更</button><button role="menuitem" data-m="dm">運営DM${dmUnread?` (${dmUnread})`:""}</button><button role="menuitem" data-m="settings">設定</button><button role="menuitem" data-m="logout">ログアウト</button></div>`:"";
+  const cu=user||ghost;const av=cu?`<button class="avatar" id="av" aria-label="メニュー" aria-haspopup="menu">${iconUrl?`<img src="${esc(iconSrc(iconUrl))}" alt="">`:esc((cu.displayName||"?").slice(0,1).toUpperCase())}</button>${dmUnread?'<i class="dot"></i>':""}<div class="menu" id="menu" role="menu" hidden><div class="menu-name">${esc(cu.displayName||"ログイン中")}</div><button role="menuitem" data-m="icon">アイコンを変更</button><button role="menuitem" data-m="dm">運営DM${dmUnread?` (${dmUnread})`:""}</button><button role="menuitem" data-m="mypage">マイページ</button><button role="menuitem" data-m="settings">設定</button><button role="menuitem" data-m="logout">ログアウト</button></div>`:"";
   $("authbar").innerHTML=`<div class="left">${av}</div>`+(cu?"":`<span>ログインで保存を同期</span><button class="bk" id="li">ログイン</button>`);
 }
 $("authbar").addEventListener("click",e=>{
@@ -175,17 +215,14 @@ $("authbar").addEventListener("click",e=>{
   if(m.dataset.m==="icon")$("iconfile").click();
   if(m.dataset.m==="settings")openSettings();
   if(m.dataset.m==="dm")openDM();
-  if(m.dataset.m==="logout"&&auth)auth.signOut();
+  if(m.dataset.m==="mypage"&&window.openMyPage)openMyPage();
+  if(m.dataset.m==="logout"&&auth){toast("ログアウトしました");auth.signOut()}
 });
 document.addEventListener("click",e=>{const mn=$("menu");if(mn&&!mn.hidden&&!e.target.closest(".left"))mn.hidden=true});
 $("iconfile").addEventListener("change",async e=>{
   const f=e.target.files[0];e.target.value="";if(!f||!user)return;
   try{
-    const bmp=await createImageBitmap(f);
-    const c=document.createElement("canvas");c.width=c.height=256;
-    const s=Math.min(bmp.width,bmp.height);
-    c.getContext("2d").drawImage(bmp,(bmp.width-s)/2,(bmp.height-s)/2,s,s,0,0,256,256);
-    const blob=await new Promise(r=>c.toBlob(r,"image/png"));
+    const blob=await cropIcon(f);if(!blob)return;   // 切り取り画面で「キャンセル」したら、何もしない
     const r=await api("/api/icon",{method:"POST",headers:{"Content-Type":"image/png"},body:blob});
     if(!r.ok)throw 0;
     iconUrl=(await r.json()).icon;cacheIcon(iconUrl);bar();if(!$("settings").hidden)renderSettings();
@@ -220,10 +257,15 @@ function renderSettings(){
     <div class="srow"><div class="slabel">QRで別の端末にログイン</div><div class="line"><button class="bk" data-a="qrissue">QRを発行</button></div><div class="hint">新しい端末でQRを読み取り、ここに出る8桁の数字を入力すると、そのアカウントでログインできます。</div></div>
     <div class="srow"><div class="slabel">パスキー</div><div id="pklist"></div><div class="line"><button class="bk" data-a="pkadd">パスキーを追加</button></div><div class="hint">指紋・顔・画面ロックでログインできます。ログイン画面の「パスキーでログイン」で使います。</div></div>
   </section>
+  <section class="card"><h3>通知とオフライン</h3>
+    <div class="srow"><div class="slabel">運営DMの返信を通知</div><div id="pushrow"></div><div class="hint">運営から返信が来たら、スマホに通知します。iPhoneは、ホーム画面に追加したアプリで使えます。</div></div>
+    <div class="srow"><div class="slabel">オフライン</div><div class="hint" id="offrow"></div></div>
+  </section>
   <section class="card"><h3>表示</h3>${seg("theme","テーマ")}${seg("size","文字の大きさ")}${seg("motion","アニメーション")}</section>
   <section class="card"><h3>データ</h3><div class="srow"><div class="slabel">保存したコマンド</div><div class="line"><button class="bk" data-a="clearsaved">すべて削除</button></div></div></section>
   <button class="bk danger" data-a="logout">ログアウト</button>`;
   if(window.pkLoad)pkLoad();
+  if(window.featSettings)featSettings();
 }
 function openSettings(){renderSettings();$("settings").hidden=false;document.body.style.overflow="hidden"}
 function closeSettings(){$("settings").hidden=true;document.body.style.overflow=""}
@@ -259,8 +301,9 @@ $("settings").addEventListener("click",async e=>{
   }
   if(a==="delicon"&&user){try{const r=await api("/api/icon",{method:"DELETE"});if(r.ok){iconUrl=null;cacheIcon(null);bar();renderSettings()}}catch(_){alert("削除できませんでした")}}
   if(a==="clearsaved"&&confirm("保存したコマンドをすべて削除しますか？")){saved.clear();persist();render()}
-  if(a==="logout"&&auth){closeSettings();auth.signOut()}
+  if(a==="logout"&&auth){closeSettings();toast("ログアウトしました");auth.signOut()}
   if(a==="qrissue"&&window.qrIssue)qrIssue();
+  if(a==="pushtoggle"&&window.pushToggle)pushToggle();
   if(a==="pkadd"&&window.pkAdd)pkAdd();
   if(a==="pkdel"&&window.pkDel)pkDel(b.dataset.id);
 });

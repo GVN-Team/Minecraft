@@ -81,19 +81,19 @@ footer{max-width:760px;margin:0 auto;padding:0 16px 32px;font-size:12.5px;color:
 @media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--bg:#e4e8e0;--surface:#f6f7f2;--ink:#1c2620;--muted:#58675d;--line:#b9c4b8;--accent:#2f7a4b;--accent-ink:#fff;--grid:rgba(0,0,0,.045);--c-basic:#2f7a4b;--c-item:#a96d14;--c-world:#2e6f9e;--c-move:#7a4aa0;--c-build:#a8472f;color-scheme:light}}
 body{background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:32px 32px}
 .hero{max-width:760px;margin:0 auto;padding:44px 16px 24px}
-.hero h1{font-size:clamp(34px,9vw,60px);text-shadow:4px 4px 0 rgba(0,0,0,.35);margin:0 0 10px}
+.hero h1{font-size:clamp(34px,9vw,60px);text-shadow:3px 3px 0 rgba(0,0,0,.28);margin:0 0 10px}
 .hero p{margin:0 0 20px;color:var(--muted);font-size:15px}
 .ores{display:flex;gap:6px;margin:0 0 20px}
 .ores i{width:24px;height:24px;background:var(--o);box-shadow:inset -4px -4px 0 rgba(0,0,0,.3),inset 4px 4px 0 rgba(255,255,255,.3)}
 .plans{padding-bottom:28px}
 .plans h2{font-family:"MC Eng","Hiragino Sans","Yu Gothic",Meiryo,sans-serif;font-weight:400;font-size:26px}
-.plan{border:0;border-radius:0;border-top:10px solid var(--t);box-shadow:inset 0 0 0 2px var(--line),6px 6px 0 rgba(0,0,0,.35);padding:16px}
+.plan{border:0;border-radius:0;border-top:10px solid var(--t);box-shadow:inset 0 0 0 2px var(--line),4px 4px 0 rgba(0,0,0,.22);padding:16px}
 .plan h3{color:var(--t);font-size:26px}
 .price{font-size:30px}
 .plan.neth{--t:#9a7d89}.plan.order{grid-column:1/-1}
 .plan button,.close{font:inherit;font-size:15px;border:2px solid #000;border-radius:0;background:#6d6d6d;color:#fff;text-shadow:2px 2px 0 #3b3b3b;box-shadow:inset -3px -3px 0 #3b3b3b,inset 3px 3px 0 #a5a5a5;padding:10px 16px;cursor:pointer}
 .plan button:disabled{opacity:.55;cursor:default}
-.plan button.view{background:#3f9a56;box-shadow:inset -3px -3px 0 #25693a,inset 3px 3px 0 #7fd593;font-size:17px;letter-spacing:.1em}
+.plan button.view{background:#2f7a4b;box-shadow:inset -3px -3px 0 #1f5a39,inset 3px 3px 0 #5aa77a;font-size:17px;letter-spacing:.1em}
 .plan button.view:hover,.close:hover{filter:brightness(1.15)}
 .plan button:focus-visible,.close:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .chip,input[type=search],.cmd,.syntax,.copy{border-radius:0}
@@ -131,7 +131,7 @@ h1,.plans h2,.plan h3,.viewer-top strong,.price,.plan button,.close,.badge{font-
 .plan button.view{font-size:15px;padding:10px 16px;line-height:normal;letter-spacing:0}
 .plan button.view{font-size:15px;padding:10px 16px;letter-spacing:normal;line-height:normal;align-self:stretch}
 .plan button:disabled{padding:11px 16px}
-.plan button.view{padding:12px 16px;box-shadow:inset -3px -3px 0 #25693a,inset 3px 3px 0 #7fd593}
+.plan button.view{padding:12px 16px;box-shadow:inset -3px -3px 0 #1f5a39,inset 3px 3px 0 #5aa77a}
 :root{--c-system:#5fc4b8}
 @media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--c-system:#1f7a70}}
 .field{position:relative}
@@ -159,10 +159,10 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
 :root[data-theme="light"]{--bg:#e4e8e0;--surface:#f6f7f2;--ink:#1c2620;--muted:#58675d;--line:#b9c4b8;--accent:#2f7a4b;--accent-ink:#fff;--grid:rgba(0,0,0,.045);--c-basic:#2f7a4b;--c-item:#a96d14;--c-world:#2e6f9e;--c-move:#7a4aa0;--c-build:#a8472f;--c-system:#1f7a70;color-scheme:light}
 .authbar{justify-content:space-between}
 .left{position:relative}
-.avatar{width:44px;height:44px;border:2px solid #000;background:#3f9a56;color:#000;font-family:var(--px);font-size:20px;padding:0;overflow:hidden;cursor:pointer;box-shadow:inset -3px -3px 0 #25693a,inset 3px 3px 0 #7fd593}
+.avatar{width:44px;height:44px;border:2px solid #000;background:#2f7a4b;color:#000;font-family:var(--px);font-size:20px;padding:0;overflow:hidden;cursor:pointer;box-shadow:inset -3px -3px 0 #1f5a39,inset 3px 3px 0 #5aa77a}
 .avatar img{width:100%;height:100%;object-fit:cover;display:block}
 .avatar:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.menu{position:absolute;left:0;top:calc(100% + 6px);min-width:210px;background:var(--surface);box-shadow:inset 0 0 0 2px var(--line),6px 6px 0 rgba(0,0,0,.35);z-index:60;padding:6px}
+.menu{position:absolute;left:0;top:calc(100% + 6px);min-width:210px;background:var(--surface);box-shadow:inset 0 0 0 2px var(--line),4px 4px 0 rgba(0,0,0,.22);z-index:60;padding:6px}
 .menu[hidden]{display:none}
 .menu-name{padding:8px 10px;font-size:13px;color:var(--muted);border-bottom:1px solid var(--line);margin-bottom:4px}
 .menu button{display:block;width:100%;text-align:left;font:inherit;font-size:15px;padding:10px;background:transparent;border:0;color:var(--ink);cursor:pointer}
@@ -209,7 +209,7 @@ a.bk{display:block;text-align:center;text-decoration:none;margin-top:12px}
 .seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
 .profile{display:flex;align-items:center;gap:14px;padding:2px 0 16px}
 .profile img,.profile .ph{width:56px;height:56px;object-fit:cover;flex:none}
-.profile .ph{display:grid;place-items:center;background:#3f9a56;color:#000;font-family:var(--px);font-size:26px;border:2px solid #000}
+.profile .ph{display:grid;place-items:center;background:#2f7a4b;color:#000;font-family:var(--px);font-size:26px;border:2px solid #000}
 .pname{font-size:18px;font-weight:700;word-break:break-all}
 .psub{font-size:12.5px;color:var(--muted)}
 .bk.danger{display:block;width:100%;background:#8a3a30;margin:4px 0 28px;box-shadow:inset -3px -3px 0 #5a241d,inset 3px 3px 0 #b85c50}
@@ -231,7 +231,7 @@ a.bk{display:block;text-align:center;text-decoration:none;margin-top:12px}
 /* プランカードのボタン、VIEWの中身 */
 .pact{display:flex;flex-direction:column}
 .vbottom{padding:20px 0 8px}
-.bk.go{display:block;width:100%;padding:14px;font-size:17px;color:#000;text-shadow:none;background:#3f9a56;box-shadow:inset -3px -3px 0 #25693a,inset 3px 3px 0 #7fd593}
+.bk.go{display:block;width:100%;padding:14px;font-size:17px;color:#000;text-shadow:none;background:#2f7a4b;box-shadow:inset -3px -3px 0 #1f5a39,inset 3px 3px 0 #5aa77a}
 .pv-item{background:var(--surface);box-shadow:inset 0 0 0 2px var(--line);padding:16px;margin:0 0 14px}
 .pv-item h3{font-family:var(--px);font-weight:400;font-size:20px;margin:0 0 6px}
 .pv-item p{margin:0 0 12px;font-size:14.5px}
@@ -259,8 +259,98 @@ a.bk{display:block;text-align:center;text-decoration:none;margin-top:12px}
 .site-foot a{color:inherit;text-decoration:underline}
 html{font-synthesis:none;font-variant-ligatures:none}   /* Monocraftの「->」「>=」などの合字（つなげ字）は使わない。太字も無理に作らない */   /* マイクラ風フォントは太字がないので、無理に太くしてにじませない */
 [hidden]{display:none !important}   /* display を指定した部品でも、hidden のときは必ず隠す（「確認中」が最初から出ていた原因） */
-.bk.ok{color:#000;text-shadow:none;background:#3f9a56;box-shadow:inset -3px -3px 0 #25693a,inset 3px 3px 0 #7fd593}   /* 「追加する」：色だけ緑。大きさは、ほかのボタンと同じ */
+.bk.ok{color:#000;text-shadow:none;background:#2f7a4b;box-shadow:inset -3px -3px 0 #1f5a39,inset 3px 3px 0 #5aa77a}   /* 「追加する」：色だけ緑。大きさは、ほかのボタンと同じ */
 /* 明朝体を、ほんの少しにじませて、きれいすぎないように（やめるときは、この3行を消す） */
-p,li,dd,summary{text-shadow:.35px .25px .6px currentColor}
-.en-l,.en-u,code{text-shadow:none}
+p,li,dd,summary{text-shadow:.6px .5px .5px currentColor,-.4px -.3px .9px currentColor}
+p .en-l,p .en-u,li .en-l,li .en-u,dd .en-l,dd .en-u,summary .en-l,summary .en-u,code{text-shadow:none}   /* にじみは本文だけ。ボタンや見出しの影は、そのまま残す */
 .plan button.view{font-size:19px;padding:11px 16px;letter-spacing:.04em}   /* VIEWなどのボタンの文字を、少し大きく */
+
+/* ---- 今回の調整 ---- */
+.en-l{letter-spacing:-.05em}                                  /* 英語（Monocraft）の文字の間を詰める */
+.login-box .bk .en-l,.login-box .bk .en-u{letter-spacing:-.1em}   /* ログインのボタン（Google など）は、もっと詰める */
+.plan h3{font-size:36px;letter-spacing:.04em;text-shadow:4px 4px 0 rgba(0,0,0,.45)}   /* IRON などを大きく・影つき */
+.badge{font-size:14px;text-shadow:1px 1px 0 rgba(0,0,0,.4)}
+.plan button.view,.plan button.view .en-l,.plan button.view .en-u{font-weight:700;font-synthesis:weight;-webkit-text-stroke:.5px currentColor}   /* VIEW を太字に */
+.plans h2{font-family:"Hiragino Mincho ProN","Hiragino Mincho Pro","Yu Mincho",YuMincho,"Noto Serif JP","Noto Serif CJK JP","Source Han Serif JP",serif;text-shadow:2px 2px 0 rgba(0,0,0,.28)}   /* 「プラン」を明朝体＋影 */
+.seg button{border:2px solid #000;border-radius:0;background:#6d6d6d;color:#fff;text-shadow:2px 2px 0 #3b3b3b;box-shadow:inset -3px -3px 0 #3b3b3b,inset 3px 3px 0 #a5a5a5;padding:8px 14px}   /* 設定の切りかえボタンを、サイトのボタンと同じ見た目に */
+.seg button[aria-pressed=true]{background:#2f7a4b;color:#fff;border-color:#000;box-shadow:inset -3px -3px 0 #1f5a39,inset 3px 3px 0 #5aa77a}
+/* ログアウトなどのお知らせ（画面の上） */
+.toast{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translate(-50%,-140%);z-index:400;max-width:88vw;padding:10px 18px;background:#1b1b1b;color:#fff;border:2px solid #000;box-shadow:inset -3px -3px 0 #000,inset 3px 3px 0 #444,0 4px 0 rgba(0,0,0,.3);font-size:15px;transition:transform .22s ease-out;text-align:center}
+.toast.show{transform:translate(-50%,0)}
+/* アイコンの切り取り（LINEと同じ：丸い枠） */
+.crop{position:fixed;inset:0;z-index:300;background:#101010;color:#fff;display:flex;flex-direction:column;align-items:center;padding:calc(12px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px))}
+.crop-top{width:100%;max-width:420px;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:18px}
+.crop-top strong{font-weight:400;font-size:16px}
+.crop-top .bk{width:auto;margin:0;padding:8px 12px;font-size:14px}
+.crop-stage{position:relative;width:min(86vw,360px);aspect-ratio:1;overflow:hidden;background:#000;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.crop-stage img{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;pointer-events:none;-webkit-user-drag:none}
+.crop-mask{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 999px rgba(0,0,0,.62);border:2px solid rgba(255,255,255,.92);pointer-events:none}
+.crop-zoom{width:min(86vw,360px);display:flex;align-items:center;gap:12px;margin-top:22px;font-size:13px}
+.crop-zoom input{flex:1;accent-color:#5aa77a}
+.crop-hint{font-size:12.5px;opacity:.7;margin:14px 0 0;text-align:center}
+/* ---- 追加機能 ---- */
+.cmd{scroll-margin-top:150px}
+.cmd.flash{animation:cmdflash 1.8s ease-out}
+@keyframes cmdflash{0%,35%{box-shadow:0 0 0 3px var(--accent),4px 4px 0 rgba(0,0,0,.22)}100%{box-shadow:4px 4px 0 rgba(0,0,0,.22)}}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 2px}
+.acts button{border:2px solid #000;border-radius:0;background:#6d6d6d;color:#fff;text-shadow:2px 2px 0 #3b3b3b;box-shadow:inset -3px -3px 0 #3b3b3b,inset 3px 3px 0 #a5a5a5;padding:6px 12px;font-size:13px;cursor:pointer;font-family:inherit}
+.acts .mk{background:#2f7a4b;box-shadow:inset -3px -3px 0 #1f5a39,inset 3px 3px 0 #5aa77a}
+.recent{margin:0 0 12px}
+.rc{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 6px}
+.rc-t{font-size:12.5px;color:var(--muted);margin-right:2px}
+.rc-b{border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:4px 10px;font-size:13px;cursor:pointer;font-family:inherit}
+.recs{margin:0 0 14px;padding:12px 14px;border:2px solid var(--line);background:var(--surface)}
+.rec-h{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.rec-p{margin:0 0 8px;font-size:14px;color:var(--muted)}
+.rec{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.rec-m{display:flex;flex-direction:column;min-width:0}
+.rec-m span{font-size:14px}.rec-m small{font-size:12px;color:var(--muted)}
+.rec-b{display:flex;gap:6px;flex-shrink:0}
+.rec-b .bk{width:auto;margin:0;padding:6px 10px;font-size:13px}
+.orgbar{margin-top:6px}
+.chip.add{border-style:dashed}
+.org{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 2px;font-size:13px}
+.org label{display:flex;align-items:center;gap:6px;color:var(--muted)}
+.fsel{font:inherit;padding:4px 6px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.mvs{display:flex;gap:6px}
+.mv{width:34px;height:30px;border:2px solid #000;background:#6d6d6d;color:#fff;box-shadow:inset -2px -2px 0 #3b3b3b,inset 2px 2px 0 #a5a5a5;cursor:pointer;font-family:inherit}
+/* コマンドを作る */
+.bd-box{max-height:88vh;overflow:auto;text-align:left}
+.bd-syn{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:var(--muted);word-break:break-all;margin:0 0 12px}
+.bd-f{margin:0 0 12px}.bd-f label{display:block}.bd-f label span{display:block;font-size:13px;margin-bottom:4px}
+.bd-f .set-input{width:100%;box-sizing:border-box}
+.bd-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.bd-chip{border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:3px 9px;font-size:12.5px;cursor:pointer;font-family:inherit}
+.bd-out{background:var(--code-bg);color:var(--code-ink);padding:12px;margin:12px 0 6px;word-break:break-all;line-height:1.7}
+.bd-out code{font-family:inherit;white-space:pre-wrap}
+.bd-out .ok{font-weight:400;color:#8ee09b}.bd-out .no{font-style:normal;color:#9aa5a0}
+.bd-st{font-size:13px;color:var(--muted);margin:0 0 10px}
+/* マイページ */
+.mp-plan{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;border-left:6px solid var(--pc);padding:6px 0 6px 12px;margin:6px 0}
+.mp-name{font-size:30px;font-weight:400;color:var(--pc);text-shadow:2px 2px 0 rgba(0,0,0,.25)}
+.mp-term{font-size:14px}
+.mp-bar{height:8px;background:var(--line);margin:6px 0 10px}.mp-bar i{display:block;height:100%;background:var(--accent)}
+.mp-warn{margin:8px 0;padding:8px 10px;border:2px solid #b8791f;font-size:13.5px}
+.mp-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.mp-btns .bk{width:auto;margin:0}
+.mp-hist{list-style:none;margin:0;padding:0}
+.mp-hist li{display:flex;gap:12px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}.mp-hist li:first-child{border-top:0}
+.mp-hist time{color:var(--muted);flex-shrink:0;min-width:92px}
+/* PC（広い画面）：プランを1行に3個ずつ、画面いっぱいに。COMMANDも同じ大きさ。スマホ・タブレットは、そのまま */
+@media (min-width:900px){
+  .plans{max-width:none;padding:8px clamp(20px,4vw,64px) 36px}
+  .plans .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+  .plan.order{grid-column:auto}
+}
+/* Java版／統合版の切りかえ */
+.ed{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 2px}
+.ed-l{font-size:12.5px;color:var(--muted);margin-right:2px}
+.ed button{border:2px solid #000;border-radius:0;background:#6d6d6d;color:#fff;text-shadow:2px 2px 0 #3b3b3b;box-shadow:inset -3px -3px 0 #3b3b3b,inset 3px 3px 0 #a5a5a5;padding:5px 12px;font-size:13.5px;cursor:pointer;font-family:inherit}
+.ed button[aria-pressed=true]{background:#2f7a4b;box-shadow:inset -3px -3px 0 #1f5a39,inset 3px 3px 0 #5aa77a}
+.edall{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:5px;margin-left:6px}
+.edb{font-size:11px;padding:1px 7px;border:1px solid currentColor;margin-left:6px;vertical-align:middle}
+.edb.je{color:#b8791f}.edb.be{color:#2e6f9e}
+.cmd.na{opacity:.72}
+.notav{margin:6px 0;padding:6px 10px;border-left:4px solid #b8791f;background:var(--surface);font-size:13.5px}
+/* ボタンの中の英語（Google など）にも、ボタンと同じ影を付ける */
+.bk .en-l,.bk .en-u{text-shadow:inherit}
+.login-box .bk:not(.ok):not(.go) .en-l,.login-box .bk:not(.ok):not(.go) .en-u{text-shadow:2px 2px 0 #3b3b3b}
