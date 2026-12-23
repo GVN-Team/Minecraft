@@ -261,16 +261,16 @@ html{font-synthesis:none;font-variant-ligatures:none}   /* Monocraftの「->」�
 [hidden]{display:none !important}   /* display を指定した部品でも、hidden のときは必ず隠す（「確認中」が最初から出ていた原因） */
 .bk.ok{color:#000;text-shadow:none;background:#2f7a4b;box-shadow:inset -3px -3px 0 #1f5a39,inset 3px 3px 0 #5aa77a}   /* 「追加する」：色だけ緑。大きさは、ほかのボタンと同じ */
 /* 明朝体を、ほんの少しにじませて、きれいすぎないように（やめるときは、この3行を消す） */
-p,li,dd,summary{text-shadow:.6px .5px .5px currentColor,-.4px -.3px .9px currentColor}
+/* 明朝体：影は付けない。かわりに、文字のふちを、ほんの少しだけ、ガタつかせる（トップ・プラン・解説の文章だけ。コマンド一覧は、読みやすさ優先） */
+.hero p,.plans>p,.plan p,.plan li,.guide p,.guide dd,.site-foot p{filter:url(#rough)}
 p .en-l,p .en-u,li .en-l,li .en-u,dd .en-l,dd .en-u,summary .en-l,summary .en-u,code{text-shadow:none}   /* にじみは本文だけ。ボタンや見出しの影は、そのまま残す */
-.plan button.view{font-size:19px;padding:11px 16px;letter-spacing:.04em}   /* VIEWなどのボタンの文字を、少し大きく */
+.plan button.view{font-size:16px;padding:9px 16px;letter-spacing:.04em}   /* VIEWなどのボタンの文字を、少し大きく */
 
 /* ---- 今回の調整 ---- */
-.en-l{letter-spacing:-.05em}                                  /* 英語（Monocraft）の文字の間を詰める */
-.login-box .bk .en-l,.login-box .bk .en-u{letter-spacing:-.1em}   /* ログインのボタン（Google など）は、もっと詰める */
+.en-l{letter-spacing:0}                                  /* 英語（Monocraft）の文字の間を詰める */
+.login-box .bk .en-l,.login-box .bk .en-u{letter-spacing:.03em}   /* ログインのボタン（Google など）は、もっと詰める */
 .plan h3{font-size:36px;letter-spacing:.04em;text-shadow:4px 4px 0 rgba(0,0,0,.45)}   /* IRON などを大きく・影つき */
 .badge{font-size:14px;text-shadow:1px 1px 0 rgba(0,0,0,.4)}
-.plan button.view,.plan button.view .en-l,.plan button.view .en-u{font-weight:700;font-synthesis:weight;-webkit-text-stroke:.5px currentColor}   /* VIEW を太字に */
 .plans h2{font-family:"Hiragino Mincho ProN","Hiragino Mincho Pro","Yu Mincho",YuMincho,"Noto Serif JP","Noto Serif CJK JP","Source Han Serif JP",serif;text-shadow:2px 2px 0 rgba(0,0,0,.28)}   /* 「プラン」を明朝体＋影 */
 .seg button{border:2px solid #000;border-radius:0;background:#6d6d6d;color:#fff;text-shadow:2px 2px 0 #3b3b3b;box-shadow:inset -3px -3px 0 #3b3b3b,inset 3px 3px 0 #a5a5a5;padding:8px 14px}   /* 設定の切りかえボタンを、サイトのボタンと同じ見た目に */
 .seg button[aria-pressed=true]{background:#2f7a4b;color:#fff;border-color:#000;box-shadow:inset -3px -3px 0 #1f5a39,inset 3px 3px 0 #5aa77a}
