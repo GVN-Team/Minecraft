@@ -2,7 +2,47 @@
 // 必要な設定：R2バケットを「BUCKET」という名前でバインドする（Settings → Bindings）
 const PROJECT_ID = "commandler";
 const PLANS = {}; // 例: {"Firebaseのuid":"GOLD"}  未登録の人は COPPER
-const FILES = { "copper-sample.mcworld": "COPPER", "meteor.mcworld": "DIAMOND", "tornado.mcworld": "NETHERITE" }; // R2のファイル名 → 必要な最低プラン
+const FILES = { "copper-sample.mcworld": "COPPER", "iron-execute.mcworld": "IRON", "meteor.mcworld": "DIAMOND", "tornado.mcworld": "NETHERITE" }; // R2のファイル名 → 必要な最低プラン
+// ===== 検索用の読み・別名（クライアントに渡す）／「あなたのおすすめ」用の関連（サーバーだけが使う）=====
+// ===== Java版と統合版（BE）の違い。COMMANDS の本体は、書き方がちがうところは Java版。v＝使える版（省略＝両方）、je/be＝その版での書き方の上書き =====
+const ED_SRC = {"effect": {"be": {"syntax": "/effect <対象> <効果> [秒] [強さ] [true]", "example": "/effect @s night_vision 999999 0 true", "exampleDesc": "自分に、暗視を長い時間つけます（最後のtrueで、粒子を隠します）。", "expl": "効果=speed、night_vision、regeneration など。|秒=省略すると30秒です。|強さ=0が最弱です。|最後の true=画面の粒子表示を隠します。|消すとき=/effect <対象> clear [効果] で消します。効果名を省略するとすべて消えます。", "note": "統合版には「give」はありません。"}}, "xp": {"be": {"syntax": "/xp <量> [対象]", "example": "/xp 10L @s", "exampleDesc": "自分に、レベルを10足します。", "expl": "量=数字だけだと、経験値ポイントを足します。|L=数字のうしろに L を付けると、レベルになります（例：10L）。|マイナス=レベルをマイナスにして、減らすこともできます。", "note": "統合版には「add」「set」はありません。"}}, "weather": {"je": {"syntax": "/weather <clear|rain|thunder> [時間]", "expl": "clear=晴れにします。|rain=雨にします。寒い場所では雪になります。|thunder=雷雨にします。|時間=省略できます。数字だけだと、20で1秒の単位（tick）です。600s のように、秒で指定もできます。"}, "be": {"syntax": "/weather <clear|rain|thunder> [秒]", "expl": "clear=晴れにします。|rain=雨にします。寒い場所では雪になります。|thunder=雷雨にします。|秒=省略できます。その天気が続く時間です。"}}, "summon": {"be": {"syntax": "/summon <エンティティ> [x y z] [スポーンイベント] [名前]", "example": "/summon horse ~ ~ ~", "exampleDesc": "自分の場所に、馬を出します。"}}, "locate": {"be": {"syntax": "/locate <structure|biome> <名前>", "example": "/locate structure village", "exampleDesc": "いちばん近い村の座標を表示します。", "expl": "structure=村や要塞などの構造物を探します。|biome=バイオームを探します。|名前=village（村）、stronghold（要塞）のように、名前空間（minecraft:）なしで指定します。入力中に候補が出ます。"}}, "scoreboard-obj": {"be": {"example": "/scoreboard objectives add kills dummy キル数", "exampleDesc": "「kills」という目標を作ります。「キル数」は、画面に出る名前です。", "expl": "add=目標を作ります。統合版では、条件は dummy だけです。あとに表示名をつけられます。|remove=目標を消します。|list=目標の一覧を表示します。|setdisplay=list・sidebar・belowname のどれかの場所に、目標を表示します。", "note": "統合版では、playerKillCount などの条件は使えません。"}}, "scoreboard-pl": {"be": {"syntax": "/scoreboard players <list|set|add|remove|reset|random|operation|test> <対象> <目標> [値]", "expl": "set=スコアをその値にします。|add=値を足します。|remove=値を引きます。|reset=スコアを消します。|list=スコアの一覧を表示します。|random=範囲の中から、ランダムな値にします。|operation=スコア同士で代入や足し算をします。|test=スコアが範囲に入っているか調べます。", "note": "統合版には「get」はありません。"}}, "function": {"be": {"syntax": "/function <パス>", "example": "/function mypack/start", "exampleDesc": "ビヘイビアーパックの functions フォルダの mypack/start.mcfunction を実行します。"}}, "schedule": {"be": {"syntax": "/schedule delay add <ファイル> <時間> [append|replace]", "example": "/schedule delay add mypack/loop 10s", "exampleDesc": "10秒後に、mypack/loop.mcfunction を実行します。", "expl": "delay add=指定した時間のあとに、ファンクションを実行します。|時間=1s（秒）、10t（ティック）、1d（日）の形で指定します。|append=同じ予約があっても追加します。|replace=同じ予約があれば置き換えます。|on_area_loaded=/schedule on_area_loaded add <x1 y1 z1> <x2 y2 z2> <ファイル> で、そのエリアが読み込まれたときに実行します。"}}, "title": {"be": {"syntax": "/title <対象> <title|subtitle|actionbar> <文字>", "example": "/title @a title START", "exampleDesc": "全員の画面の中央に、「START」と大きく出します。", "expl": "title=画面中央に大きなタイトルを出します。|subtitle=タイトルの下に小さな文字を出します。|actionbar=ホットバーの上に短い文字を出します。|clear=/title <対象> clear で、表示を消します。|reset=/title <対象> reset で、設定をもどします。|times=/title <対象> times <出る> <止まる> <消える> で、長さを変えます（tick）。", "note": "統合版は、文字をそのまま書きます（JSONではありません）。"}}, "tellraw": {"be": {"syntax": "/tellraw <対象> <rawtext形式のJSON>", "example": "/tellraw @a {\"rawtext\":[{\"text\":\"§6こんにちは\"}]}", "exampleDesc": "全員のチャットに、金色の「こんにちは」を出します。", "note": "統合版は、{\"rawtext\":[{\"text\":\"…\"}]} の形です。色は § のコードで付けます。"}}, "item": {"be": {"name": "replaceitem", "syntax": "/replaceitem entity <対象> <スロット> <番号> <アイテム> [数]", "example": "/replaceitem entity @s slot.weapon.mainhand 0 diamond_sword", "exampleDesc": "自分の右手に、ダイヤの剣を持たせます。", "expl": "スロット=slot.weapon.mainhand（右手）、slot.armor.head（頭）、slot.hotbar（ホットバー）など。|番号=スロットの中の番号です。右手や防具は0です。|block=チェストなど、ブロックの中身を置き換えるときは、/replaceitem block <x y z> … を使います。", "note": "統合版では、「/item」ではなく「/replaceitem」というコマンドです。"}}, "particle": {"be": {"syntax": "/particle <パーティクル> [x y z]", "example": "/particle minecraft:heart_particle ~ ~2 ~", "exampleDesc": "自分の頭の上に、ハートを出します。"}}, "playsound": {"be": {"syntax": "/playsound <音> [対象] [x y z] [音量] [音程] [最小音量]", "example": "/playsound random.levelup @s", "exampleDesc": "自分に、レベルアップの音を鳴らします。", "expl": "音=random.levelup（レベルアップ）、mob.cat.meow（ネコの鳴き声）のような名前です。|対象=省略すると自分です。|音量=1が標準です。遠くまで聞こえるのは、大きい値です。|音程=1が標準です。小さいと低く、大きいと高くなります。"}}, "spreadplayers": {"be": {"syntax": "/spreadplayers <x> <z> <間隔> <最大距離> <対象>", "example": "/spreadplayers 0 0 10 100 @a", "exampleDesc": "座標(0, 0)を中心に、半径100の中へ、10ブロック以上はなして、全員を配置します。", "expl": "x z=中心の座標です。|間隔=対象どうしを、最低でもこれだけはなします。|最大距離=中心から、これより外には置きません。|対象=ばらまく相手です。"}}, "give": {"be": {"syntax": "/give <対象> <アイテム> [数] [データ値]"}}, "team": {"v": "je"}, "data": {"v": "je"}, "trigger": {"v": "je"}, "tick": {"v": "je"}, "forceload": {"v": "je"}, "advancement": {"v": "je"}, "worldborder": {"v": "je"}, "tickingarea": {"v": "be"}};
+const edKey = (r) => (r[1] === "scoreboard" ? (r[2].includes("目標") ? "scoreboard-obj" : "scoreboard-pl") : r[1]);
+const edMap = () => { const o = {}; COMMANDS.data.forEach((r, i) => { const e = ED_SRC[edKey(r)]; if (e && (e.v || e.je || e.be)) o[i] = { v: e.v || "both", ...(e.je ? { je: e.je } : {}), ...(e.be ? { be: e.be } : {}) }; }); return o; };
+const ALIAS = {"gamemode": "げーむもーど ゲームモード モード切替 クリエイティブ サバイバル アドベンチャー スペクテイター くりえいてぃぶ さばいばる gm", "kill": "きる キル 倒す たおす 消す 殺す 全滅 自殺 じさつ", "effect": "えふぇくと エフェクト 効果 ステータス 暗視 速度 ポーション ばふ バフ デバフ", "xp": "けいけんち 経験値 レベル れべる exp レベルアップ", "difficulty": "なんいど 難易度 ピースフル いーじー のーまる はーど", "say": "せい セイ 発言 チャット メッセージ しゃべる 話す", "op": "おーぷ オペレーター 権限 管理者 けんげん オペ", "give": "ぎぶ ギブ アイテム 入手 もらう 渡す あいてむ 武器 装備", "clear": "くりあ クリア アイテム消去 削除 インベントリ 持ち物を消す", "enchant": "えんちゃんと エンチャント 魔法 付与 強くする", "time": "たいむ タイム 時間 朝 夜 昼 あさ よる ひる", "weather": "うぇざー ウェザー 天気 雨 雷 晴れ はれ あめ かみなり", "gamerule": "げーむるーる ゲームルール ルール 持ち物保持 keepinventory 設定", "setworldspawn": "わーるどすぽーん ワールドスポーン スポーン地点 初期地点 初期位置", "spawnpoint": "すぽーんぽいんと スポーンポイント リスポーン リスポーン地点 復活 ベッド", "seed": "しーど シード 種 ワールドの種 シード値", "summon": "さうもん サモン 召喚 モブ 呼ぶ 動物 敵 馬を出す", "tp": "てぃーぴー テレポート てれぽーと ワープ 瞬間移動 移動 飛ぶ teleport", "locate": "ろけーと ロケート 探す 場所 村 要塞 バイオーム 構造物", "setblock": "せっとぶろっく セットブロック ブロック設置 ブロックを置く 置く", "fill": "ふぃる フィル 埋める 範囲 一括 まとめて置く 敷き詰め 空洞", "clone": "くろーん クローン コピー 複製 範囲コピー 建築コピー", "scoreboard": "すこあぼーど スコアボード 点数 スコア 得点 ポイント 目標", "tag": "たぐ タグ 目印 ラベル", "team": "ちーむ チーム 味方 色分け 班", "data": "でーた データ nbt 情報 データを見る", "function": "ふぁんくしょん ファンクション 関数 まとめ実行 mcfunction", "schedule": "すけじゅーる スケジュール 予約 あとで実行 遅延 ディレイ", "trigger": "とりがー トリガー きっかけ スコア変更 ボタン", "tick": "てぃっく ティック 速度 時間停止 ゲーム速度 フリーズ", "forceload": "ふぉーすろーど フォースロード 常時読み込み チャンク", "tickingarea": "てぃっきんぐえりあ ティッキングエリア 常時読み込み エリア 読み込み", "title": "たいとる タイトル 画面表示 大きい文字 字幕 サブタイトル アクションバー", "tellraw": "てるろー テルロー 色付きメッセージ JSONメッセージ チャット表示", "advancement": "あどばんすめんと アドバンスメント 進捗 実績 じっせき", "item": "あいてむ アイテム スロット 持ち物 置き換え 装備変更 replaceitem りぷれいすあいてむ", "worldborder": "わーるどぼーだー ワールドボーダー 境界 行動範囲 制限 バトルロイヤル", "particle": "ぱーてぃくる パーティクル 粒子 演出 炎 ハート", "playsound": "ぷれいさうんど プレイサウンド 音 効果音 サウンド 音を鳴らす", "spreadplayers": "すぷれっどぷれいやーず スプレッドプレイヤーズ ばらまく ランダム配置 散らばる 分散"};
+const REL = {"gamemode": ["effect", "give", "difficulty", "tp"], "kill": ["effect", "summon", "gamerule", "clear"], "effect": ["gamemode", "xp", "give", "enchant"], "xp": ["give", "enchant", "effect"], "difficulty": ["gamerule", "weather", "time"], "say": ["tellraw", "title", "playsound"], "op": ["gamemode", "gamerule", "difficulty"], "give": ["enchant", "clear", "item", "effect"], "clear": ["give", "item", "kill"], "enchant": ["give", "item", "xp"], "time": ["weather", "gamerule", "playsound"], "weather": ["time", "gamerule"], "gamerule": ["time", "difficulty", "kill"], "setworldspawn": ["spawnpoint", "tp", "worldborder"], "spawnpoint": ["setworldspawn", "tp"], "seed": ["locate", "worldborder"], "summon": ["kill", "effect", "tag", "particle"], "tp": ["spawnpoint", "locate", "spreadplayers"], "locate": ["tp", "seed"], "setblock": ["fill", "clone"], "fill": ["setblock", "clone", "worldborder"], "clone": ["fill", "setblock"], "scoreboard": ["tag", "team", "trigger"], "tag": ["scoreboard", "team", "kill"], "team": ["scoreboard", "tag"], "data": ["item", "tellraw", "summon"], "function": ["schedule", "scoreboard", "tick"], "schedule": ["function", "tick"], "trigger": ["scoreboard", "tellraw"], "tick": ["schedule", "function"], "forceload": ["tickingarea", "worldborder"], "tickingarea": ["forceload", "fill"], "title": ["tellraw", "say", "playsound"], "tellraw": ["title", "say", "scoreboard"], "advancement": ["xp", "give"], "item": ["give", "enchant", "clear"], "worldborder": ["spreadplayers", "setworldspawn", "tp"], "particle": ["playsound", "summon", "title"], "playsound": ["particle", "title", "say"], "spreadplayers": ["tp", "team", "worldborder"]};
+// 端末をまたいで同期する設定（保存コマンドのフォルダ・並び・使った記録）。形をそろえて、決まった大きさに収める
+function cleanPrefs(b) {
+  const known = new Set(COMMANDS.data.map((r) => r[1])), out = { org: { folders: [], map: {}, order: [], at: 0 }, use: {}, at: Date.now() };
+  const o = b && typeof b.org === "object" && b.org ? b.org : {}, ids = new Set();
+  for (const f of Array.isArray(o.folders) ? o.folders.slice(0, 30) : []) {
+    if (f && typeof f.id === "string" && /^[a-z0-9]{1,12}$/.test(f.id) && !ids.has(f.id) && typeof f.name === "string" && f.name.trim()) { ids.add(f.id); out.org.folders.push({ id: f.id, name: f.name.trim().slice(0, 20) }); }
+  }
+  if (o.map && typeof o.map === "object") for (const [k, v] of Object.entries(o.map).slice(0, 300)) if (known.has(k) && ids.has(v)) out.org.map[k] = v;
+  for (const n of Array.isArray(o.order) ? o.order.slice(0, 300) : []) if (known.has(n) && !out.org.order.includes(n)) out.org.order.push(n);
+  out.org.at = Number.isFinite(+o.at) ? +o.at : 0;
+  if (b && b.use && typeof b.use === "object") for (const [k, v] of Object.entries(b.use).slice(0, 100)) if (known.has(k) && v && typeof v === "object") out.use[k] = { n: Math.max(0, Math.min(1e6, v.n | 0)), t: Number.isFinite(+v.t) ? +v.t : 0 };
+  return out;
+}
+const CATNAME = { basic: "基本", item: "アイテム", world: "ワールド", move: "移動・探索", build: "建築", system: "システム" };
+// 保存したコマンドから、まだ保存していないコマンドを6つ選ぶ（関連のあるコマンド＋同じカテゴリ）
+function recommend(savedNames) {
+  const byName = new Map(); for (const r of COMMANDS.data) if (!byName.has(r[1])) byName.set(r[1], r);
+  const saved = [...new Set(Array.isArray(savedNames) ? savedNames : [])].filter((n) => typeof n === "string" && byName.has(n)).slice(0, 200);
+  if (!saved.length) return [];
+  const have = new Set(saved), catCount = {}, score = new Map(), why = new Map();
+  for (const n of saved) { const c = byName.get(n)[0]; catCount[c] = (catCount[c] || 0) + 1; }
+  for (const n of saved) for (const rel of REL[n] || []) if (byName.has(rel) && !have.has(rel)) {
+    score.set(rel, (score.get(rel) || 0) + 5);
+    if (!why.has(rel)) why.set(rel, "/" + n + " を保存しているので");
+  }
+  const order = [...byName.keys()];
+  for (const n of order) if (!have.has(n)) {
+    const c = byName.get(n)[0];
+    if (catCount[c]) { score.set(n, (score.get(n) || 0) + 2 * catCount[c]); if (!why.has(n)) why.set(n, "「" + CATNAME[c] + "」のコマンドをよく保存しているので"); }
+  }
+  return [...score.entries()].sort((a, b) => b[1] - a[1] || order.indexOf(a[0]) - order.indexOf(b[0])).slice(0, 6)
+    .map(([n]) => ({ name: n, title: byName.get(n)[2], reason: why.get(n) }));
+}
 const RANK = { COPPER: 0, IRON: 1, GOLD: 2, DIAMOND: 3, NETHERITE: 4, COMMAND: 5 };
 // 有料の中身。ここ（サーバー）にだけ置き、プランを確認できた人にだけ返す（フロントのコードには入れない）
 const CONTENT = {
@@ -78,7 +118,7 @@ async function customToken(env, uid) {
   return head + "." + body + "." + b64url(sig);
 }
 
-// ===== 公式DM・管理者・プッシュ通知 =====
+// ===== 運営DM・管理者・プッシュ通知 =====
 const ADMIN_PATH = "/main/admin/admins/admin.layout/layout/admin";
 const MAXMSG = 300;
 const b64uEnc = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -86,6 +126,10 @@ const dmKey = (uid) => "dm/" + uid + ".json";
 const validUid = (u) => typeof u === "string" && /^[A-Za-z0-9_-]{6,128}$/.test(u);
 async function loadDM(env, uid) { return (await getJson(env, dmKey(uid))) || { uid, name: "", msgs: [], lastT: 0, unreadAdmin: 0, unreadUser: 0 }; }
 const saveDM = (env, c) => putJson(env, dmKey(c.uid), c);
+// 既読：相手が最後にDMを開いた時刻。それ以前に送ったメッセージは「既読」。（古い会話は、未読数が0なら、最後の更新まで読んだ扱い）
+const adminSeen = (c) => (c.adminReadT !== undefined ? c.adminReadT : c.unreadAdmin ? 0 : c.lastT || 0);
+const userSeen = (c) => (c.userReadT !== undefined ? c.userReadT : c.unreadUser ? 0 : c.lastT || 0);
+const lastFrom = (c, from) => c.msgs.reduce((a, m) => (m.from === from ? Math.max(a, m.t) : a), 0);
 // プラン：コードの PLANS → 管理者が付与した R2 の記録 → COPPER の順に見る
 async function getPlanInfo(env, uid) {
   if (PLANS[uid]) return { plan: PLANS[uid], until: 0 };
@@ -150,6 +194,25 @@ async function notifyAdmin(env, title, text) {
     catch (e) { keep.push(s); }
   }
   if (keep.length !== subs.length) await putJson(env, "push/admin.json", keep);
+}
+
+async function notifyUser(env, uid, title, text) {
+  const key = "push/u/" + uid + ".json";
+  const subs = (await getJson(env, key)) || [];
+  if (!subs.length) return;
+  const subject = (env.ALLOW_ORIGIN || "").split(",")[0].trim().replace(/\/$/, "") || "https://example.com";
+  const keep = [];
+  for (const s of subs) {
+    try { const r = await sendPush(env, s, { title, body: text, url: "/#dm" }, subject); if (r.status !== 404 && r.status !== 410) keep.push(s); }
+    catch (e) { keep.push(s); }
+  }
+  if (keep.length !== subs.length) await putJson(env, key, keep);
+}
+const PLANLOG_MAX = 50;
+async function logPlan(env, uid, entry) {
+  const key = "planlog/" + uid + ".json", l = (await getJson(env, key)) || [];
+  l.push({ t: Date.now(), ...entry });
+  await putJson(env, key, l.slice(-PLANLOG_MAX));
 }
 
 export default {
@@ -415,7 +478,7 @@ export default {
         if (list.creds.length >= 10) return reply("too many", 400);
         return Response.json({
           challenge: await newChallenge("reg", user.sub),
-          rp: { id: rpId, name: "マイクラ コマンド早見表" },
+          rp: { id: rpId, name: "コマンド早見表" },
           user: { id: b64url(await sha(enc.encode(user.sub))), name: user.email || user.name || user.sub.slice(0, 8), displayName: user.name || user.email || "ユーザー" },
           pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
           authenticatorSelection: { residentKey: "required", requireResidentKey: true, userVerification: "preferred" },
@@ -447,14 +510,14 @@ export default {
       return reply("not found", 404);
     }
 
-    // ---- 公式DM（ログインした人だけ。自分の会話だけ読み書きできる）----
+    // ---- 運営DM（ログインした人だけ。自分の会話だけ読み書きできる）----
     if (path === "/api/dm" && (req.method === "GET" || req.method === "POST")) {
       let user;
       try { user = await getUser(req); } catch (e) { return reply("unauthorized", 401); }
       const c = await loadDM(env, user.sub);
       if (req.method === "GET") {
-        if (c.unreadUser) { c.unreadUser = 0; await saveDM(env, c); }
-        return Response.json({ msgs: c.msgs.slice(-100) }, { headers: cors });
+        if (c.unreadUser || lastFrom(c, "admin") > userSeen(c)) { c.unreadUser = 0; c.userReadT = Date.now(); await saveDM(env, c); }
+        return Response.json({ msgs: c.msgs.slice(-100), readT: adminSeen(c) }, { headers: cors });
       }
       const { text } = await req.json().catch(() => ({}));
       const t = typeof text === "string" ? text.trim().slice(0, 1000) : "";
@@ -505,8 +568,8 @@ export default {
         const uid = url.searchParams.get("uid");
         if (!validUid(uid)) return reply("bad uid", 400);
         const c = await loadDM(env, uid);
-        if (c.unreadAdmin) { c.unreadAdmin = 0; await saveDM(env, c); }
-        return Response.json({ uid, name: c.name || "ユーザー", ...(await planFields(env, uid)), msgs: c.msgs.slice(-200) }, { headers: cors });
+        if (c.unreadAdmin || lastFrom(c, "user") > adminSeen(c)) { c.unreadAdmin = 0; c.adminReadT = Date.now(); await saveDM(env, c); }
+        return Response.json({ uid, name: c.name || "ユーザー", ...(await planFields(env, uid)), msgs: c.msgs.slice(-200), readT: userSeen(c) }, { headers: cors });
       }
       if (sub === "dm" && req.method === "POST") {
         const { uid, text } = await req.json().catch(() => ({}));
@@ -517,15 +580,17 @@ export default {
         if (c.msgs.length > MAXMSG) c.msgs = c.msgs.slice(-MAXMSG);
         c.lastT = Date.now(); c.unreadUser = (c.unreadUser || 0) + 1;
         await saveDM(env, c);
+        if (ctx) ctx.waitUntil(notifyUser(env, uid, "運営DMに返信が来ました", t.slice(0, 100)));
         return Response.json({ ok: true }, { headers: cors });
       }
       if (sub === "plan" && req.method === "POST") {
         const { uid, plan, days } = await req.json().catch(() => ({}));
         const d = days === undefined || days === null ? 0 : Number(days);
         if (!validUid(uid) || RANK[plan] === undefined || !Number.isFinite(d) || d < 0 || d > 3650) return reply("bad request", 400);
-        if (plan === "COPPER") { await env.BUCKET.delete("plans/" + uid + ".json"); return Response.json({ ok: true, plan, until: 0 }, { headers: cors }); }   // 剥奪
+        if (plan === "COPPER") { await env.BUCKET.delete("plans/" + uid + ".json"); await logPlan(env, uid, { action: "revoke", plan: "COPPER" }); return Response.json({ ok: true, plan, until: 0 }, { headers: cors }); }   // 剥奪
         const until = d > 0 ? Date.now() + Math.round(d * 86400000) : 0;   // 0 は無期限
         await putJson(env, "plans/" + uid + ".json", { plan, at: Date.now(), until });
+        await logPlan(env, uid, { action: "grant", plan, until, days: d });
         return Response.json({ ok: true, plan, until }, { headers: cors });
       }
       if (sub === "push" && req.method === "POST") {
@@ -542,8 +607,89 @@ export default {
       }
       return reply("not found", 404);
     }
+    // ---- Discordでログイン：Firebase標準にないので、Workerが OAuth を仲介して、Firebaseのカスタムトークンを渡す ----
+    if (path === "/api/discord/start" && req.method === "GET") {
+      if (!env.DISCORD_CLIENT_ID || !env.DISCORD_CLIENT_SECRET || !env.FIREBASE_SERVICE_ACCOUNT) return reply("discord is not configured", 503);
+      const state = b64url(crypto.getRandomValues(new Uint8Array(24)));
+      await putJson(env, "dcs/" + state, { exp: Date.now() + 600000 });
+      const to = new URL("https://discord.com/oauth2/authorize");
+      to.search = new URLSearchParams({ client_id: env.DISCORD_CLIENT_ID, response_type: "code", scope: "identify", redirect_uri: url.origin + "/api/discord/callback", state, prompt: "consent" }).toString();
+      return Response.redirect(to.toString(), 302);
+    }
+    if (path === "/api/discord/callback" && req.method === "GET") {
+      const site = ((env.ALLOW_ORIGIN || "").split(",")[0] || "").trim().replace(/\/$/, "");
+      const fail = (m) => Response.redirect(site + "/#dcerr=" + m, 302);
+      const code = url.searchParams.get("code"), state = url.searchParams.get("state");
+      if (url.searchParams.get("error")) return fail("cancel");
+      if (!code || !state || !/^[A-Za-z0-9_-]{20,40}$/.test(state)) return fail("bad");
+      const st = await getJson(env, "dcs/" + state);
+      if (!st) return fail("bad");
+      await env.BUCKET.delete("dcs/" + state);   // 1回きり
+      if (st.exp < Date.now()) return fail("expired");
+      try {
+        const tr = await fetch("https://discord.com/api/oauth2/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ client_id: env.DISCORD_CLIENT_ID, client_secret: env.DISCORD_CLIENT_SECRET, grant_type: "authorization_code", code, redirect_uri: url.origin + "/api/discord/callback" }) });
+        if (!tr.ok) return fail("token");
+        const { access_token } = await tr.json();
+        const ur = await fetch("https://discord.com/api/users/@me", { headers: { Authorization: "Bearer " + access_token } });
+        if (!ur.ok) return fail("user");
+        const u = await ur.json();
+        if (!u || !/^\d{5,25}$/.test(String(u.id))) return fail("user");
+        const name = String(u.global_name || u.username || "Discord").slice(0, 20);
+        const avatar = u.avatar && /^[A-Za-z0-9_]+$/.test(String(u.avatar)) ? "https://cdn.discordapp.com/avatars/" + u.id + "/" + u.avatar + ".png?size=128" : "";
+        const lk = b64url(crypto.getRandomValues(new Uint8Array(24)));
+        await putJson(env, "dcl/" + lk, { exp: Date.now() + 120000, uid: "discord_" + u.id, name, avatar });
+        return Response.redirect(site + "/#dc=" + lk, 302);   // トークンそのものは、URLに載せない（短い引き換えコードだけ）
+      } catch (e) { return fail("error"); }
+    }
+    if (path === "/api/discord/redeem" && req.method === "POST") {
+      const { code } = await req.json().catch(() => ({}));
+      if (typeof code !== "string" || !/^[A-Za-z0-9_-]{20,40}$/.test(code)) return reply("invalid", 400);
+      const k = "dcl/" + code, r = await getJson(env, k);
+      if (!r) return reply("expired", 410);
+      await env.BUCKET.delete(k);   // 1回きり
+      if (r.exp < Date.now()) return reply("expired", 410);
+      return Response.json({ token: await customToken(env, r.uid), name: r.name, avatar: r.avatar }, { headers: { ...cors, "Cache-Control": "no-store" } });
+    }
+    if (path === "/api/prefs" && (req.method === "GET" || req.method === "PUT")) {
+      let user;
+      try { user = await getUser(req); } catch (e) { return reply("unauthorized", 401); }
+      const key = "prefs/" + user.sub + ".json";
+      if (req.method === "GET") return Response.json((await getJson(env, key)) || { org: { folders: [], map: {}, order: [], at: 0 }, use: {}, at: 0 }, { headers: { ...cors, "Cache-Control": "no-store" } });
+      const raw = await req.text();
+      if (raw.length > 60000) return reply("too large", 413);
+      let body; try { body = JSON.parse(raw); } catch (e) { return reply("bad json", 400); }
+      const clean = cleanPrefs(body); await putJson(env, key, clean);
+      return Response.json(clean, { headers: { ...cors, "Cache-Control": "no-store" } });
+    }
+    if (path === "/api/mypage" && req.method === "GET") {
+      let user;
+      try { user = await getUser(req); } catch (e) { return reply("unauthorized", 401); }
+      const raw = await getJson(env, "plans/" + user.sub + ".json"), cur = await getPlanInfo(env, user.sub);
+      const hist = ((await getJson(env, "planlog/" + user.sub + ".json")) || []).slice().reverse().map(({ t, action, plan, until, days }) => ({ t, action, plan, until: until || 0, days: days || 0 }));
+      const expired = raw && raw.until && raw.until < Date.now() ? { plan: raw.plan, until: raw.until } : null;
+      return Response.json({ plan: cur.plan, until: cur.until, expired, history: hist }, { headers: { ...cors, "Cache-Control": "no-store" } });
+    }
+    if (path === "/api/recommend" && req.method === "POST") {
+      let user;
+      try { user = await getUser(req); } catch (e) { return reply("unauthorized", 401); }
+      if ((RANK[await getPlan(env, user.sub)] ?? 0) < RANK.DIAMOND) return reply("plan required", 403);   // DIAMOND から
+      const { saved } = await req.json().catch(() => ({}));
+      return Response.json({ recs: recommend(saved) }, { headers: { ...cors, "Cache-Control": "no-store" } });
+    }
+    if (path === "/api/push/user" && (req.method === "POST" || req.method === "DELETE")) {
+      let user;
+      try { user = await getUser(req); } catch (e) { return reply("unauthorized", 401); }
+      const key = "push/u/" + user.sub + ".json";
+      if (req.method === "DELETE") { await env.BUCKET.delete(key); return Response.json({ ok: true }, { headers: cors }); }
+      const { subscription: s } = await req.json().catch(() => ({}));
+      if (!s || typeof s.endpoint !== "string" || !s.endpoint.startsWith("https://") || !s.keys || !s.keys.p256dh || !s.keys.auth) return reply("bad subscription", 400);
+      const list = ((await getJson(env, key)) || []).filter((x) => x.endpoint !== s.endpoint);
+      list.push({ endpoint: s.endpoint, keys: { p256dh: s.keys.p256dh, auth: s.keys.auth } });
+      await putJson(env, key, list.slice(-3));
+      return Response.json({ ok: true }, { headers: cors });
+    }
     if (path === "/api/commands" && req.method === "GET") {
-      return new Response(JSON.stringify(COMMANDS), { headers: { ...cors, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=300" } });
+      return new Response(JSON.stringify({ ...COMMANDS, alias: ALIAS, ed: edMap() }), { headers: { ...cors, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=300" } });
     }
     return reply("ok");
   },
