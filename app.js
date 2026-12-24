@@ -19,6 +19,7 @@ const CATS={basic:["基本","var(--c-basic)"],item:["アイテム","var(--c-item
 let DATA=[];
 let EXPL={};
 let ALIAS={};   // 読み・別名（検索用）
+let BUNDLE={},sampleMode=true,bundlePlan=null,bundleBusy=false,sampleBusy=false;   // BUNDLE＝買ったプランの有料の内容（ログイン直後にまとめて取得）
 let ED={};const ROWIDX=new Map();   // Java版・統合版の違い（行の番号 → {v,je,be}）
 let edition="be",showOther=false;   // 見ている版：be＝統合版／je＝Java版
 try{edition=localStorage.getItem("mc_ed")==="je"?"je":"be";showOther=localStorage.getItem("mc_edall")==="1"}catch(_){}
@@ -110,8 +111,10 @@ $("list").addEventListener("click",async e=>{
   b.textContent=ok?"コピーしました":"失敗";b.classList.toggle("done",ok);if(ok&&window.trackUse)trackUse(b.dataset.n);
   setTimeout(()=>{b.textContent="コピー";b.classList.remove("done")},1400);
 });
-try{const c=JSON.parse(localStorage.getItem("mc_cmds")||"null");if(c&&c.data)setCmds(c)}catch(_){}
-chips();edUI();render();loadCommands();
+// ログイン済みの端末（前回の状態が残っている）のときだけ、前回の一覧を、すぐ表示。それ以外は、お試しの一覧を取得
+try{const had=!!localStorage.getItem("mc_acct"),c=had&&JSON.parse(localStorage.getItem("mc_cmds")||"null");if(c&&c.data){setCmds(c);sampleMode=false}else localStorage.removeItem("mc_cmds")}catch(_){}
+chips();edUI();render();showSample();if(!DATA.length)loadSample();
+$("sample-login").addEventListener("click",()=>{$("login").hidden=false});
 $("ed").addEventListener("click",e=>{
   const b=e.target.closest("[data-ed]");if(!b)return;
   edition=b.dataset.ed;try{localStorage.setItem("mc_ed",edition)}catch(_){}
@@ -152,6 +155,7 @@ function onUser(u){
   if(window.featAfterUser)setTimeout(()=>featAfterUser(u),0);
   const same=!!(u&&ghost&&ghost.uid===u.uid);
   user=u;ghost=null;
+  if(u)fetchBundle();else{clearCmds();sampleMode=true;loadSample()}   // ログインした瞬間に、全コマンドと有料の内容を、まとめて取得
   if(!same){iconUrl=null;if(!u){userPlan=null;userUntil=0;dmUnread=0}}
   if(!u){try{localStorage.removeItem("mc_acct")}catch(_){}}
   bar();renderPlans();loadMe();
@@ -188,9 +192,28 @@ bar();
   const io=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting){en.target.classList.add("in");io.unobserve(en.target)}}),{threshold:.12});
   els.forEach(el=>io.observe(el));
 })();
-function loadCommands(){
-  fetch(API_BASE+"/api/commands").then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{setCmds(j);try{localStorage.setItem("mc_cmds",JSON.stringify(j))}catch(_){}render();if(window.afterCommands)afterCommands()}).catch(()=>{if(DATA.length)return;$("count").textContent="";$("list").innerHTML='<div class="empty">コマンドを読み込めませんでした。時間をおいて、もう一度開いてください。</div>'});
+// ログインなし：お試しの5件だけ。ログイン：POSTで、全コマンドと、買ったプランの内容を、1回でまとめて取得
+function cmdError(){if(DATA.length)return;$("count").textContent="";$("list").innerHTML='<div class="empty">コマンドを読み込めませんでした。時間をおいて、もう一度開いてください。</div>'}
+function showSample(){const s=$("sample");if(s)s.hidden=!sampleMode}
+async function loadSample(){
+  if(sampleBusy)return;sampleBusy=true;
+  try{
+    const r=await fetch(API_BASE+"/api/commands");if(!r.ok)throw 0;const j=await r.json();
+    if(user)return;   // 取得中にログインしたら、そちらを使う
+    setCmds(j);sampleMode=true;BUNDLE={};bundlePlan=null;render();showSample();if(window.afterCommands)afterCommands();
+  }catch(_){cmdError()}finally{sampleBusy=false}
 }
+async function fetchBundle(){
+  if(bundleBusy||!user)return;bundleBusy=true;
+  try{
+    const r=await api("/api/commands",{method:"POST"});if(!r.ok)throw 0;
+    const j=await r.json();BUNDLE=j.contents||{};bundlePlan=j.plan;
+    const pack={...j};delete pack.contents;setCmds(pack);sampleMode=false;
+    try{localStorage.setItem("mc_cmds",JSON.stringify(pack))}catch(_){}   // 有料の内容は、端末に保存しない（コマンド一覧だけ）
+    render();showSample();if(window.afterCommands)afterCommands();
+  }catch(_){cmdError()}finally{bundleBusy=false}
+}
+function clearCmds(){BUNDLE={};bundlePlan=null;try{localStorage.removeItem("mc_cmds")}catch(_){}}
 
 // ===== API呼び出し・アイコン・メニュー =====
 async function api(path,opt={}){
@@ -201,7 +224,7 @@ async function api(path,opt={}){
 }
 async function loadMe(){
   if(!user)return;
-  try{const r=await api("/api/me");if(r.ok){const d=await r.json();iconUrl=d.icon||null;cacheIcon(iconUrl);acct={name:d.name||"",hasPassword:!!d.hasPassword};dmUnread=d.dmUnread||0;userPlan=d.plan||"COPPER";userUntil=d.planUntil||0;saveCache();bar();renderPlans();if(window.renderRecs)renderRecs()}}catch(_){}
+  try{const r=await api("/api/me");if(r.ok){const d=await r.json();iconUrl=d.icon||null;cacheIcon(iconUrl);acct={name:d.name||"",hasPassword:!!d.hasPassword};dmUnread=d.dmUnread||0;userPlan=d.plan||"COPPER";userUntil=d.planUntil||0;saveCache();bar();renderPlans();if(bundlePlan&&bundlePlan!==userPlan)fetchBundle();if(window.renderRecs)renderRecs()}}catch(_){}
 }
 function bar(){
   const cu=user||ghost;const av=cu?`<button class="avatar" id="av" aria-label="メニュー" aria-haspopup="menu">${iconUrl?`<img src="${esc(iconSrc(iconUrl))}" alt="">`:esc((cu.displayName||"?").slice(0,1).toUpperCase())}</button>${dmUnread?'<i class="dot"></i>':""}<div class="menu" id="menu" role="menu" hidden><div class="menu-name">${esc(cu.displayName||"ログイン中")}</div><button role="menuitem" data-m="icon">アイコンを変更</button><button role="menuitem" data-m="dm">運営DM${dmUnread?` (${dmUnread})`:""}</button><button role="menuitem" data-m="mypage">マイページ</button><button role="menuitem" data-m="settings">設定</button><button role="menuitem" data-m="logout">ログアウト</button></div>`:"";
@@ -438,6 +461,7 @@ function pvItem(title,text,btn){
 function worldBtn(file){const b=document.createElement("button");b.className="bk go";b.textContent="ワールドを取得";b.addEventListener("click",()=>dl(file,b));return b}
 // 有料の中身は、サーバーでプランを確認してから受け取る（端末には保存しない）
 async function loadPaid(id,box){
+  if(BUNDLE[id]){const w=document.createElement("div");w.innerHTML=BUNDLE[id];box.append(w);return}   // ログイン直後に取得ずみ：すぐ表示
   const ph=document.createElement("p");ph.className="hint";ph.textContent="読み込み中…";box.append(ph);
   try{
     const r=await api("/api/content",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id})});

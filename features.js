@@ -96,7 +96,8 @@ function handleHash(){
   if(m){
     let n="";try{n=decodeURIComponent(m[1])}catch(_){}
     history.replaceState(null,"",location.pathname+location.search);
-    if(DATA.length)jumpTo(n);else pendingJump=n;
+    if(DATA.length&&rowOf(n))jumpTo(n);
+    else{pendingJump=n;if(sampleMode&&!user){toast("ログイン（無料）すると、このコマンドが見られます");$("login").hidden=false}}
   }else if(location.hash==="#dm"){
     history.replaceState(null,"",location.pathname+location.search);pendingDM=true;tryDM();
   }
@@ -105,7 +106,7 @@ function tryDM(){
   if(!pendingDM)return;
   if(user){pendingDM=false;openDM()}
 }
-window.afterCommands=()=>{if(pendingJump){const n=pendingJump;pendingJump=null;jumpTo(n)}};
+window.afterCommands=()=>{if(pendingJump&&rowOf(pendingJump)){const n=pendingJump;pendingJump=null;jumpTo(n)}};
 
 // ---------- コマンドを作る（ビルダー） ----------
 let bd=null;

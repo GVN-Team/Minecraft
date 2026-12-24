@@ -354,3 +354,6 @@ p .en-l,p .en-u,li .en-l,li .en-u,dd .en-l,dd .en-u,summary .en-l,summary .en-u,
 /* ボタンの中の英語（Google など）にも、ボタンと同じ影を付ける */
 .bk .en-l,.bk .en-u{text-shadow:inherit}
 .login-box .bk:not(.ok):not(.go) .en-l,.login-box .bk:not(.ok):not(.go) .en-u{text-shadow:2px 2px 0 #3b3b3b}
+.sample{margin:0 0 12px;padding:12px 14px;border:2px solid var(--line);background:var(--surface)}
+.sample p{margin:0 0 10px;font-size:14px}
+.sample .bk{width:auto;margin:0}
