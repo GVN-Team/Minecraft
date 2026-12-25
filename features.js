@@ -113,7 +113,7 @@ let bd=null;
 function openBuilder(n){
   const r=rowOf(n);if(!r)return;
   const v=ev(r);if(!v.avail)return;
-  bd={n,segs:FL.parseSyntax(v.syntax),vals:{},text:"",ctx:{edition,name:n},errs:[]};
+  bd={n,segs:FL.parseSyntax(v.syntax),vals:{},base:{},sel:{},text:"",ctx:{edition,name:n},errs:[]};
   $("bd-title").textContent="/"+v.name+" を作る（"+edLabel(edition)+"）";$("bd-syn").textContent=v.syntax;
   const f=$("bd-form");f.replaceChildren();
   const mkSelect=(opts,first)=>{const c=document.createElement("select"),o0=document.createElement("option");o0.value="";o0.textContent=first;c.append(o0);opts.forEach(o=>{const op=document.createElement("option");op.value=o;op.textContent=FL.optLabel(o);c.append(op)});return c};
@@ -133,6 +133,13 @@ function openBuilder(n){
     if(k.kind==="combo"){
       const ot=document.createElement("input");ot.type="text";ot.className="set-input bd-other";ot.hidden=true;ot.dataset.o=i;ot.placeholder=k.other;
       ot.autocapitalize="off";ot.autocomplete="off";ot.spellcheck=false;wrap.append(ot);
+    }
+    if(k.selector){
+      const box=document.createElement("div");box.className="bd-sel";box.dataset.b=i;box.hidden=true;
+      const add=(key,text,el)=>{const l=document.createElement("label"),t=document.createElement("span");t.textContent=text;el.className="set-input";el.dataset.si=i;el.dataset.sk=key;l.append(t,el);box.append(l)};
+      const ts=mkSelect(k.types,"指定しない");add("type","モブの種類（type）",ts);
+      for(const [key,text] of [["tag","タグ（tag）"],["name","名前（name）"]]){const x=document.createElement("input");x.type="text";x.placeholder="指定しない";x.autocapitalize="off";x.autocomplete="off";x.spellcheck=false;add(key,text,x)}
+      wrap.append(box);
     }
     if(k.chips&&k.chips.length){
       const cd=document.createElement("div");cd.className="bd-chips";
@@ -172,7 +179,11 @@ function bdSet(e){
       const ot=$("bd-form").querySelector(`[data-o="${d.i}"]`);
       if(t.value==="__other"){if(ot){ot.hidden=false;ot.focus();bd.vals[d.i]=ot.value}}
       else{if(ot)ot.hidden=true;bd.vals[d.i]=t.value}
+      const box=$("bd-form").querySelector(`[data-b="${d.i}"]`);
+      if(box){const base=t.value.startsWith("@")?t.value:"";bd.base[d.i]=base;box.hidden=!base;box.querySelector('[data-sk="type"]').closest("label").hidden=!FL.canType(base);if(base)bd.vals[d.i]=FL.selector(base,bd.sel[d.i])}
     }else bd.vals[d.i]=t.value;
+  }else if(d.si!==undefined){
+    (bd.sel[d.si]||(bd.sel[d.si]={}))[d.sk]=t.value;bd.vals[d.si]=FL.selector(bd.base[d.si]||"",bd.sel[d.si]);
   }else if(d.o!==undefined)bd.vals[d.o]=t.value;
   else return;
   bdUpdate();
@@ -284,7 +295,7 @@ window.openMyPage=async function(){
     if(d.until&&lastGrant&&lastGrant.days>0){const pct=Math.max(0,Math.min(100,(d.until-now)/(lastGrant.days*864e5)*100));bar=`<div class="mp-bar" aria-hidden="true"><i style="width:${pct}%"></i></div>`}
     const term=d.plan==="COPPER"?"無料のプランです。":!d.until?"期限はありません。":`${fmtD(d.until)}まで（あと${left}日）`;
     const nm=(acct&&acct.name)||(who()&&who().displayName)||"";
-    const hist=d.history.length?d.history.map(h=>`<li><time>${fmtD(h.t)}</time><span>${h.action==="revoke"?"プランを解除しました":esc(h.plan)+" プラン"+(h.days>0?"（"+h.days+"日間）":"（期限なし）")}</span></li>`).join(""):'<li class="hint">まだ履歴がありません。購入は、運営DMでご相談ください。</li>';
+    const hist=d.history.length?d.history.map(h=>`<li><time>${fmtD(h.t)}</time><span>${h.action==="revoke"?"プランを解除しました":esc(h.plan)+" プラン"+(h.days>0?"（"+h.days+"日間）":"（期限なし）")}</span></li>`).join(""):'<li class="hint"><span>まだ履歴がありません。購入は、運営DMでご相談ください。</span></li>';
     $("mpbody").innerHTML=`
       <section class="card"><h3>${esc(nm||"アカウント")}</h3>
         <div class="mp-plan" style="--pc:${col}"><b class="mp-name">${esc(d.plan)}</b><span class="mp-term">${esc(term)}</span></div>${bar}

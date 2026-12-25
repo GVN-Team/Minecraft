@@ -23,6 +23,8 @@
     }
     if(!frag)return;
     if(last<v.length)frag.append(v.slice(last));
+    // 横並び（flex／grid）の中で分けると、文が段に割れるので、1つにまとめて入れる
+    if(typeof getComputedStyle==="function"&&/flex|grid/.test(getComputedStyle(p).display)){const box=document.createElement("fx-t");box.append(frag);frag=box}
     node.replaceWith(frag);
   }
   function walk(root){

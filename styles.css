@@ -91,7 +91,7 @@ body{background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gr
 .plan h3{color:var(--t);font-size:26px}
 .price{font-size:30px}
 .plan.neth{--t:#9a7d89}.plan.order{grid-column:1/-1}
-.plan button,.close{font:inherit;font-size:15px;border:2px solid #000;border-radius:0;background:#6d6d6d;color:#fff;text-shadow:2px 2px 0 #3b3b3b;box-shadow:inset -3px -3px 0 #3b3b3b,inset 3px 3px 0 #a5a5a5;padding:10px 16px;cursor:pointer}
+.plan button,.close{font:inherit;font-size:15px;border:2px solid #000;border-radius:0;background:#6d6d6d;color:#fff;text-shadow:1px 1px 0 rgba(0,0,0,.55);box-shadow:inset -3px -3px 0 #3b3b3b,inset 3px 3px 0 #a5a5a5;padding:10px 16px;cursor:pointer}
 .plan button:disabled{opacity:.55;cursor:default}
 .plan button.view{background:#2f7a4b;box-shadow:inset -3px -3px 0 #1f5a39,inset 3px 3px 0 #5aa77a;font-size:17px;letter-spacing:.1em}
 .plan button.view:hover,.close:hover{filter:brightness(1.15)}
@@ -110,7 +110,7 @@ h1,.plans h2,.plan h3,.viewer-top strong,.price,.plan button,.close,.badge{font-
 .plan h3{font-size:30px;overflow-wrap:anywhere}
 .price{font-size:20px}
 .plan button.view{font-size:24px;text-transform:uppercase;letter-spacing:.08em;text-shadow:2px 2px 0 #1c4a29;padding:12px 16px;font-family:"MC Eng","Hiragino Sans","Yu Gothic",Meiryo,sans-serif}
-.bk{font-family:var(--px);font-size:15px;border:2px solid #000;border-radius:0;background:#6d6d6d;color:#fff;text-shadow:2px 2px 0 #3b3b3b;box-shadow:inset -3px -3px 0 #3b3b3b,inset 3px 3px 0 #a5a5a5;padding:9px 14px;cursor:pointer}
+.bk{font-family:var(--px);font-size:15px;border:2px solid #000;border-radius:0;background:#6d6d6d;color:#fff;text-shadow:1px 1px 0 rgba(0,0,0,.55);box-shadow:inset -3px -3px 0 #3b3b3b,inset 3px 3px 0 #a5a5a5;padding:9px 14px;cursor:pointer}
 .bk:focus-visible,.star:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .authbar{max-width:760px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 0;display:flex;gap:10px;justify-content:flex-end;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--muted)}
 .login{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.65);display:grid;place-items:center;padding:16px}
@@ -271,7 +271,7 @@ p .en-l,p .en-u,li .en-l,li .en-u,dd .en-l,dd .en-u,summary .en-l,summary .en-u,
 .plan h3{font-size:36px;letter-spacing:.04em;text-shadow:4px 4px 0 rgba(0,0,0,.45)}   /* IRON などを大きく・影つき */
 .badge{font-size:14px;text-shadow:1px 1px 0 rgba(0,0,0,.4)}
 .plans h2{font-family:"Hiragino Mincho ProN","Hiragino Mincho Pro","Noto Serif JP","Yu Mincho",YuMincho,"Noto Serif CJK JP","Source Han Serif JP",serif;text-shadow:2px 2px 0 rgba(0,0,0,.28)}   /* 「プラン」を明朝体＋影 */
-.seg button{border:2px solid #000;border-radius:0;background:#6d6d6d;color:#fff;text-shadow:2px 2px 0 #3b3b3b;box-shadow:inset -3px -3px 0 #3b3b3b,inset 3px 3px 0 #a5a5a5;padding:8px 14px}   /* 設定の切りかえボタンを、サイトのボタンと同じ見た目に */
+.seg button{border:2px solid #000;border-radius:0;background:#6d6d6d;color:#fff;text-shadow:1px 1px 0 rgba(0,0,0,.55);box-shadow:inset -3px -3px 0 #3b3b3b,inset 3px 3px 0 #a5a5a5;padding:8px 14px}   /* 設定の切りかえボタンを、サイトのボタンと同じ見た目に */
 .seg button[aria-pressed=true]{background:#2f7a4b;color:#fff;border-color:#000;box-shadow:inset -3px -3px 0 #1f5a39,inset 3px 3px 0 #5aa77a}
 /* ログアウトなどのお知らせ（画面の上） */
 .toast{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translate(-50%,-140%);z-index:400;max-width:88vw;padding:10px 18px;background:#1b1b1b;color:#fff;border:2px solid #000;box-shadow:inset -3px -3px 0 #000,inset 3px 3px 0 #444,0 4px 0 rgba(0,0,0,.3);font-size:15px;transition:transform .22s ease-out;text-align:center}
@@ -292,7 +292,7 @@ p .en-l,p .en-u,li .en-l,li .en-u,dd .en-l,dd .en-u,summary .en-l,summary .en-u,
 .cmd.flash{animation:cmdflash 1.8s ease-out}
 @keyframes cmdflash{0%,35%{box-shadow:0 0 0 3px var(--accent),4px 4px 0 rgba(0,0,0,.22)}100%{box-shadow:4px 4px 0 rgba(0,0,0,.22)}}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 2px}
-.acts button{border:2px solid #000;border-radius:0;background:#6d6d6d;color:#fff;text-shadow:2px 2px 0 #3b3b3b;box-shadow:inset -3px -3px 0 #3b3b3b,inset 3px 3px 0 #a5a5a5;padding:6px 12px;font-size:13px;cursor:pointer;font-family:inherit}
+.acts button{border:2px solid #000;border-radius:0;background:#6d6d6d;color:#fff;text-shadow:1px 1px 0 rgba(0,0,0,.55);box-shadow:inset -3px -3px 0 #3b3b3b,inset 3px 3px 0 #a5a5a5;padding:6px 12px;font-size:13px;cursor:pointer;font-family:inherit}
 .acts .mk{background:#2f7a4b;box-shadow:inset -3px -3px 0 #1f5a39,inset 3px 3px 0 #5aa77a}
 .recent{margin:0 0 12px}
 .rc{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 6px}
@@ -343,7 +343,7 @@ p .en-l,p .en-u,li .en-l,li .en-u,dd .en-l,dd .en-u,summary .en-l,summary .en-u,
 /* Java版／統合版の切りかえ */
 .ed{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 2px}
 .ed-l{font-size:12.5px;color:var(--muted);margin-right:2px}
-.ed button{border:2px solid #000;border-radius:0;background:#6d6d6d;color:#fff;text-shadow:2px 2px 0 #3b3b3b;box-shadow:inset -3px -3px 0 #3b3b3b,inset 3px 3px 0 #a5a5a5;padding:5px 12px;font-size:13.5px;cursor:pointer;font-family:inherit}
+.ed button{border:2px solid #000;border-radius:0;background:#6d6d6d;color:#fff;text-shadow:1px 1px 0 rgba(0,0,0,.55);box-shadow:inset -3px -3px 0 #3b3b3b,inset 3px 3px 0 #a5a5a5;padding:5px 12px;font-size:13.5px;cursor:pointer;font-family:inherit}
 .ed button[aria-pressed=true]{background:#2f7a4b;box-shadow:inset -3px -3px 0 #1f5a39,inset 3px 3px 0 #5aa77a}
 .edall{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:5px;margin-left:6px}
 .edb{font-size:11px;padding:1px 7px;border:1px solid currentColor;margin-left:6px;vertical-align:middle}
@@ -352,7 +352,7 @@ p .en-l,p .en-u,li .en-l,li .en-u,dd .en-l,dd .en-u,summary .en-l,summary .en-u,
 .notav{margin:6px 0;padding:6px 10px;border-left:4px solid #b8791f;background:var(--surface);font-size:13.5px}
 /* ボタンの中の英語（Google など）にも、ボタンと同じ影を付ける */
 .bk .en-l,.bk .en-u{text-shadow:inherit}
-.login-box .bk:not(.ok):not(.go) .en-l,.login-box .bk:not(.ok):not(.go) .en-u{text-shadow:2px 2px 0 #3b3b3b}
+.login-box .bk:not(.ok):not(.go) .en-l,.login-box .bk:not(.ok):not(.go) .en-u{text-shadow:1px 1px 0 rgba(0,0,0,.55)}
 .sample{margin:0 0 12px;padding:12px 14px;border:2px solid var(--line);background:var(--surface)}
 .sample p{margin:0 0 10px;font-size:14px}
 .sample .bk{width:auto;margin:0}
@@ -362,4 +362,5 @@ p .en-l,p .en-u,li .en-l,li .en-u,dd .en-l,dd .en-u,summary .en-l,summary .en-u,
 #bd-copy:disabled{opacity:.5;cursor:not-allowed}
 
 /* 緑のボタン（ワールドを取得・ログイン（無料）など）：明朝体・白い文字・影 */
-.bk.go,.bk.ok{font-family:"MC Eng","Hiragino Mincho ProN","Hiragino Mincho Pro","Noto Serif JP","Yu Mincho",YuMincho,serif;font-weight:700;color:#fff;text-shadow:2px 2px 0 rgba(0,0,0,.6)}
+.bk.go,.bk.ok{font-family:"MC Eng","Hiragino Mincho ProN","Hiragino Mincho Pro","Noto Serif JP","Yu Mincho",YuMincho,serif;font-weight:700;color:#fff;text-shadow:1px 1px 0 rgba(0,0,0,.6)}
+.bd-sel{margin:6px 0 0;padding:8px 10px;border-left:4px solid var(--line)}.bd-sel label{display:block;margin:4px 0}
