@@ -4,9 +4,9 @@
 <script>/* 正規のURL以外で開かれたら、正規のURLに移す（ログイン状態はURLごとに別なので） */(function(){var H="mc0.onrender.com",h=location.hostname;if(h!==H&&h!=="localhost"&&!/^[\d.]+$/.test(h))location.replace("https://"+H+location.pathname+location.search+location.hash)})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="icon" type="image/svg+xml" href="icon.svg" id="ic-svg">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" id="ic-png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png" id="ic-apple">
+<link rel="icon" type="image/svg+xml" href="icon.svg?v=2" id="ic-svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2" id="ic-png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2" id="ic-apple">
 <link rel="manifest" href="manifest.webmanifest" id="ic-man">
 <meta name="theme-color" content="#161c18" id="ic-theme">
 <script>/* サイトのアイコン：ダーク＝黒、ライト＝白（設定のテーマに合わせて切り替え。「自動」は端末の設定に従う） */
@@ -15,7 +15,7 @@
     return t==="light"||(t==="auto"&&window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches)}
   function set(id,v){var e=document.getElementById(id);if(e&&e.getAttribute("href")!==v)e.setAttribute("href",v)}
   window.siteIcons=function(){var L=isLight(),s=L?"-light":"";
-    set("ic-svg","icon"+s+".svg");set("ic-png","favicon"+s+"-32.png");set("ic-apple","apple-touch-icon"+s+".png");set("ic-man","manifest"+s+".webmanifest");
+    set("ic-svg","icon"+s+".svg?v=2");set("ic-png","favicon"+s+"-32.png?v=2");set("ic-apple","apple-touch-icon"+s+".png?v=2");set("ic-man","manifest"+s+".webmanifest?v=2");
     var m=document.getElementById("ic-theme");if(m)m.setAttribute("content",L?"#ffffff":"#161c18")};
   siteIcons();
   try{var q=matchMedia("(prefers-color-scheme: dark)");(q.addEventListener?q.addEventListener("change",siteIcons):q.addListener(siteIcons))}catch(e){}
