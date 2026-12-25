@@ -125,10 +125,10 @@ function openViewer(){$("viewer").hidden=false;document.body.style.overflow="hid
 function closeViewer(){$("viewer").hidden=true;document.body.style.overflow=""}
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("viewer").hidden)closeViewer()});
 // ===== Firebase（firebaseConfig を自分のプロジェクトの値に置き換えてください）=====
-const firebaseConfig={apiKey:"AIzaSyAeJIk4SMi2wXUacRvDGC-7pmO92wdBfV4",authDomain:"commandler.firebaseapp.com",projectId:"commandler",storageBucket:"commandler.firebasestorage.app",messagingSenderId:"210591515043",appId:"1:210591515043:web:bf93baf77819f24b0f5a16"};
+const firebaseConfig={apiKey:"AIzaSyBXnu2HGmCeNM2841JIS79aKc4VjAbx5L0",authDomain:"minec0.firebaseapp.com",projectId:"minec0",storageBucket:"minec0.firebasestorage.app",messagingSenderId:"532612236349",appId:"1:532612236349:web:a3287fd70b72d13bfad654"};
 // ログインの通り道を、このサイト自身のドメインにする（Render側の設定が終わったら true にする。手順はREADME参照）
 const OWN_AUTH_DOMAIN=false;
-if(OWN_AUTH_DOMAIN&&location.hostname==="minecraft-commandler.onrender.com")firebaseConfig.authDomain=location.host;
+if(OWN_AUTH_DOMAIN&&location.hostname==="mc0.onrender.com")firebaseConfig.authDomain=location.host;
 const loginErr=c=>c==="auth/popup-closed-by-user"||c==="auth/cancelled-popup-request"?"ログインの画面が閉じられました。もう一度お試しください。":
   c==="auth/unauthorized-domain"?"このサイトのドメインが、Firebaseの「承認済みドメイン」に入っていません。":
   c==="auth/network-request-failed"?"通信に失敗しました。電波を確認してもう一度お試しください。":

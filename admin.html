@@ -122,12 +122,12 @@ async function loadThread(force){
   if(!cur)return;const uid=cur;
   try{
     const r=await api("/api/admin/dm?uid="+encodeURIComponent(uid));const d=await r.json();if(uid!==cur)return;
-    const sig=JSON.stringify(d.msgs.map(m=>m.t));if(!force&&sig===thrSig)return;thrSig=sig;
+    const sig=JSON.stringify([d.msgs.map(m=>m.t),d.readT]);if(!force&&sig===thrSig)return;thrSig=sig;
     if(force){$("plansel").value=d.plan;$("pmsg").textContent="現在："+planText(d.plan,d.until)}
     const box=$("tlist"),near=box.scrollHeight-box.scrollTop-box.clientHeight<80;box.replaceChildren();
     for(const m of d.msgs){
       const el=document.createElement("div");el.className="msg "+(m.from==="admin"?"me":"adm");el.textContent=m.text;
-      const tm=document.createElement("time");tm.textContent=fmt(m.t);el.append(tm);box.append(el);
+      const tm=document.createElement("time");tm.textContent=fmt(m.t)+(m.from==="admin"&&m.t<=(d.readT||0)?"　既読":"");el.append(tm);box.append(el);
     }
     if(force||near)box.scrollTop=box.scrollHeight;
   }catch(_){}

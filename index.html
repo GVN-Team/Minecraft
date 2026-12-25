@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<script>/* 正規のURL以外で開かれたら、正規のURLに移す（ログイン状態はURLごとに別なので） */(function(){var H="minecraft-commandler.onrender.com",h=location.hostname;if(h!==H&&h!=="localhost"&&!/^[\d.]+$/.test(h))location.replace("https://"+H+location.pathname+location.search+location.hash)})();</script>
+<script>/* 正規のURL以外で開かれたら、正規のURLに移す（ログイン状態はURLごとに別なので） */(function(){var H="mc0.onrender.com",h=location.hostname;if(h!==H&&h!=="localhost"&&!/^[\d.]+$/.test(h))location.replace("https://"+H+location.pathname+location.search+location.hash)})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" type="image/svg+xml" href="icon.svg" id="ic-svg">
@@ -27,6 +27,9 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.12.2/firebase-app-compat.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.12.2/firebase-auth-compat.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.12.2/firebase-firestore-compat.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;700&display=swap">
 </head>
 <body>
 <div class="authbar" id="authbar"></div>
@@ -69,7 +72,6 @@
 <div class="login top" id="qrx" hidden role="dialog" aria-label="QRを発行"><div class="login-box"><h2>別の端末でログイン</h2><div class="qrx-img" id="qrx-img"></div><div class="qrx-label">確認の数字（新しい端末で入力）</div><div class="qrx-digits" id="qrx-digits"></div><button class="bk" id="qrx-copy">コードをコピー</button><p id="qrx-msg"></p><button class="bk" id="qrx-close">閉じる</button></div></div>
 <div class="login top" id="pkname" hidden role="dialog" aria-label="パスキーを追加"><div class="login-box"><h2>パスキーを追加</h2><input id="pkn-in" class="set-input" maxlength="30" autocomplete="off" placeholder="パスキーの名前（例：自分のスマホ）"><div class="pkn-st" id="pkn-st" hidden><i class="spin"></i><span id="pkn-tx">確認中.</span></div><button class="bk ok" id="pkn-go">追加する</button><p id="pkn-msg"></p><button class="bk" id="pkn-close">キャンセル</button></div></div>
 <div class="login top" id="qra" hidden role="dialog" aria-label="QRコードでログイン"><div class="login-box"><h2>QRコードでログイン</h2><textarea id="qra-in" class="set-input qrx-code" rows="3" placeholder="コードを貼り付け（QRをカメラで読み取ったときは自動で入ります）"></textarea><input id="qra-dg" class="set-input" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="8桁の数字"><button class="bk go" id="qra-go">ログイン</button><p id="qra-msg"></p><button class="bk" id="qra-close">閉じる</button></div></div>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="rough" x="-1%" y="-4%" width="102%" height="108%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="0.9" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
 <div class="crop" id="crop" hidden role="dialog" aria-label="アイコンを編集"><div class="crop-top"><button class="bk" id="cr-cancel">キャンセル</button><strong>アイコンを編集</strong><button class="bk ok" id="cr-ok">完了</button></div><div class="crop-stage" id="cr-stage"><img id="cr-img" alt="" draggable="false"><div class="crop-mask"></div></div><div class="crop-zoom"><span>小</span><input type="range" id="cr-zoom" min="0" max="100" value="0" aria-label="拡大"><span>大</span></div><p class="crop-hint">ドラッグで動かして、ピンチ（またはスライダー）で拡大・縮小します。</p></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <div class="login top" id="builder" hidden role="dialog" aria-label="コマンドを作る"><div class="login-box bd-box"><h2 id="bd-title">コマンドを作る</h2><p class="bd-syn" id="bd-syn"></p><div id="bd-form"></div><div class="bd-out"><code id="bd-out"></code></div><p class="bd-st" id="bd-st"></p><button class="bk ok" id="bd-copy">コピー</button><button class="bk" id="bd-reset">入力をやりなおす</button><button class="bk" id="bd-close">閉じる</button></div></div>

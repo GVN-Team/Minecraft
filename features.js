@@ -113,29 +113,33 @@ let bd=null;
 function openBuilder(n){
   const r=rowOf(n);if(!r)return;
   const v=ev(r);if(!v.avail)return;
-  bd={n,segs:FL.parseSyntax(v.syntax),vals:{},text:""};
+  bd={n,segs:FL.parseSyntax(v.syntax),vals:{},text:"",ctx:{edition,name:n},errs:[]};
   $("bd-title").textContent="/"+v.name+" を作る（"+edLabel(edition)+"）";$("bd-syn").textContent=v.syntax;
   const f=$("bd-form");f.replaceChildren();
+  const mkSelect=(opts,first)=>{const c=document.createElement("select"),o0=document.createElement("option");o0.value="";o0.textContent=first;c.append(o0);opts.forEach(o=>{const op=document.createElement("option");op.value=o;op.textContent=FL.optLabel(o);c.append(op)});return c};
   bd.segs.forEach((s,i)=>{
     if(s.t==="lit")return;
-    const k=FL.paramKind(s.label),wrap=document.createElement("div");wrap.className="bd-f";
+    const k=FL.paramKind(s.label,bd.ctx),wrap=document.createElement("div");wrap.className="bd-f";
     const lab=document.createElement("label"),sp=document.createElement("span");
     sp.textContent=(s.t==="rest"?"つづき（そのまま書きます）":s.label)+(s.t==="opt"?"　（省略できます）":"");lab.append(sp);
     let ctl;
-    if(k.kind==="select"){
-      ctl=document.createElement("select");
-      const o0=document.createElement("option");o0.value="";o0.textContent=s.t==="req"?"選んでください":"なし";ctl.append(o0);
-      k.options.forEach(o=>{const op=document.createElement("option");op.value=o;op.textContent=o;ctl.append(op)});
-    }else{
+    if(k.kind==="select")ctl=mkSelect(k.options,s.t==="req"?"選んでください":"なし");
+    else if(k.kind==="combo"){ctl=mkSelect(k.options,s.t==="req"?"選んでください":"なし");const op=document.createElement("option");op.value="__other";op.textContent="その他："+k.other;ctl.append(op)}
+    else{
       ctl=document.createElement("input");ctl.type="text";ctl.placeholder=s.t==="rest"?"":s.label;
-      ctl.autocapitalize="off";ctl.autocomplete="off";ctl.spellcheck=false;
+      ctl.autocapitalize="off";ctl.autocomplete="off";ctl.spellcheck=false;if(k.kind==="number")ctl.inputMode="numeric";
     }
     ctl.className="set-input";ctl.dataset.i=i;lab.append(ctl);wrap.append(lab);
-    if(k.chips.length){
+    if(k.kind==="combo"){
+      const ot=document.createElement("input");ot.type="text";ot.className="set-input bd-other";ot.hidden=true;ot.dataset.o=i;ot.placeholder=k.other;
+      ot.autocapitalize="off";ot.autocomplete="off";ot.spellcheck=false;wrap.append(ot);
+    }
+    if(k.chips&&k.chips.length){
       const cd=document.createElement("div");cd.className="bd-chips";
       k.chips.forEach(c=>{const b=document.createElement("button");b.type="button";b.className="bd-chip";b.textContent=c;b.dataset.i=i;b.dataset.v=c;cd.append(b)});
       wrap.append(cd);
     }
+    const er=document.createElement("div");er.className="bd-err";er.dataset.e=i;er.hidden=true;wrap.append(er);
     f.append(wrap);
   });
   $("builder").hidden=false;bdUpdate();
@@ -144,18 +148,36 @@ function bdUpdate(){
   if(!bd)return;
   const b=FL.build(bd.segs,bd.vals);bd.text=b.text;
   $("bd-out").innerHTML=b.parts.map(p=>p.k==="no"?`<i class="no">${esc(p.v)}</i>`:p.k==="ok"?`<b class="ok">${esc(p.v)}</b>`:esc(p.v)).join("");
-  $("bd-st").textContent=b.unfilled?`あと${b.unfilled}か所、入力すると完成します。`:"できました。コピーして使えます。";
+  const errs=FL.validate(bd.segs,bd.vals,bd.ctx);bd.errs=errs;
+  const em=new Map(errs.map(e=>[String(e.i),e.msg]));
+  $("bd-form").querySelectorAll("[data-e]").forEach(el=>{const m=em.get(el.dataset.e);el.hidden=!m;el.textContent=m||""});
+  $("bd-copy").disabled=errs.length>0;
+  $("bd-st").textContent=errs.length?"エラー："+errs[0].msg:b.unfilled?`あと${b.unfilled}か所、入力すると完成します。`:"できました。コピーして使えます。";
   bd.unfilled=b.unfilled;
 }
 async function bdCopy(){
   if(!bd)return;
+  if(bd.errs&&bd.errs.length){toast(bd.errs[0].msg);return}
   let ok=false;try{await navigator.clipboard.writeText(bd.text);ok=true}catch(_){
     const t=document.createElement("textarea");t.value=bd.text;t.style.cssText="position:fixed;left:-9999px";document.body.appendChild(t);t.select();try{ok=document.execCommand("copy")}catch(_){}t.remove();
   }
   toast(!ok?"コピーできませんでした":bd.unfilled?"コピーしました（未入力の < > が残っています）":"コピーしました");
   if(ok)trackUse(bd.n);
 }
-$("bd-form").addEventListener("input",e=>{const i=e.target.dataset&&e.target.dataset.i;if(i===undefined)return;bd.vals[i]=e.target.value;bdUpdate()});
+function bdSet(e){
+  if(!bd)return;
+  const t=e.target,d=t.dataset||{};
+  if(d.i!==undefined){
+    if(t.tagName==="SELECT"){
+      const ot=$("bd-form").querySelector(`[data-o="${d.i}"]`);
+      if(t.value==="__other"){if(ot){ot.hidden=false;ot.focus();bd.vals[d.i]=ot.value}}
+      else{if(ot)ot.hidden=true;bd.vals[d.i]=t.value}
+    }else bd.vals[d.i]=t.value;
+  }else if(d.o!==undefined)bd.vals[d.o]=t.value;
+  else return;
+  bdUpdate();
+}
+$("bd-form").addEventListener("input",bdSet);$("bd-form").addEventListener("change",bdSet);
 $("bd-form").addEventListener("click",e=>{
   const c=e.target.closest(".bd-chip");if(!c)return;
   const ctl=$("bd-form").querySelector(`[data-i="${c.dataset.i}"].set-input`);ctl.value=c.dataset.v;bd.vals[c.dataset.i]=c.dataset.v;bdUpdate();
