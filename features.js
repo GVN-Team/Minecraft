@@ -186,7 +186,7 @@ function bdBlocks(wrap,lab,ctl,k){
       if(cur&&cur!=="__other"&&!hit.some(b=>b.id===cur))hit.unshift(known.get(cur)||{id:cur,ja:""});
       ctl.replaceChildren(first,...hit.map(b=>bdOption(b.id,MCB.label(b))),other);ctl.value=cur};
     find.addEventListener("input",e=>{e.stopPropagation();fill()});fill();
-  }).catch(()=>{find.placeholder="全ブロックを読み込めませんでした（下は一部です）";find.disabled=true});
+  }).catch(e=>{find.placeholder="全ブロックを読み込めません（"+e.message+"）";find.disabled=true});
 }
 // 対象の絞り込み欄：サーバーが許可したときだけ、欄の中身が届く
 function bdFilters(k){

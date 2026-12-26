@@ -85,7 +85,7 @@
 </div></div>
 <main>
   <div class="sample" id="sample" hidden><p>お試しの5件だけ表示しています。ログイン（無料）すると、全コマンドが見られます。</p><button class="bk ok" id="sample-login">ログイン（無料）</button></div>
-  <details class="bsearch" id="bsearch"><summary>ブロックIDを検索</summary><input id="bq" class="set-input" type="search" placeholder="例：ダイヤ、ガラス、stone" autocapitalize="off" autocomplete="off" aria-label="ブロックIDを検索"><p class="hint" id="bst" aria-live="polite"></p><div id="bres"></div></details>
+  <details class="bsearch" id="bsearch"><summary>IDを検索</summary><select id="bkind" class="set-input" aria-label="種類"><option value="blocks">ブロック</option><option value="items">アイテム</option><option value="entities">エンティティ（IRONから）</option><option value="effects">エフェクト</option><option value="enchants">エンチャント</option></select><input id="bq" class="set-input" type="search" placeholder="例：ダイヤ、ガラス、stone" autocapitalize="off" autocomplete="off" aria-label="IDを検索"><p class="hint" id="bst" aria-live="polite"></p><div id="bres"></div></details>
   <div class="recent" id="recent" hidden></div>
   <div class="recs" id="recs" hidden></div>
   <p class="count" id="count" aria-live="polite"></p>
