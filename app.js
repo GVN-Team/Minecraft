@@ -19,7 +19,7 @@ const CATS={basic:["基本","var(--c-basic)"],item:["アイテム","var(--c-item
 let DATA=[];
 let EXPL={};
 let ALIAS={};   // 読み・別名（検索用）
-let BUNDLE={},sampleMode=true,bundlePlan=null,bundleBusy=false,sampleBusy=false;   // BUNDLE＝買ったプランの有料の内容（ログイン直後にまとめて取得）
+let SELECTOR=null,BUNDLE={},sampleMode=true,bundlePlan=null,bundleBusy=false,sampleBusy=false;   // BUNDLE＝買ったプランの有料の内容（ログイン直後にまとめて取得）
 let ED={};const ROWIDX=new Map();   // Java版・統合版の違い（行の番号 → {v,je,be}）
 let edition="be",showOther=false;   // 見ている版：be＝統合版／je＝Java版
 try{edition=localStorage.getItem("mc_ed")==="je"?"je":"be";showOther=localStorage.getItem("mc_edall")==="1"}catch(_){}
@@ -70,13 +70,13 @@ function render(){
     <h2>/${esc(v.name)} <span>${CATS[r[0]][0]}</span>${v.v!=="both"?`<span class="edb ${v.v}">${v.v==="je"?"Java版のみ":"統合版のみ"}</span>`:""}<button class="star" data-id="${esc(r[1])}" aria-pressed="${saved.has(r[1])}">${flag(saved.has(r[1]))}<span>${saved.has(r[1])?"保存済み":"保存"}</span></button></h2>
     <p><strong>${esc(r[2])}</strong>　${esc(r[3])}</p>
     ${v.avail?"":`<p class="notav">${v.v==="je"?"このコマンドは、Java版にだけあります。統合版では使えません。":"このコマンドは、統合版にだけあります。Java版では使えません。"}</p>`}
-    <code class="syntax">${esc(v.syntax)}</code>
-    ${v.note?`<p class="ex-note">${esc(v.note)}</p>`:""}
+    <code class="syntax">${esc(FL.pipes(v.syntax))}</code>
+    ${v.note?`<p class="ex-note">${esc(FL.pipes(v.note))}</p>`:""}
     ${v.avail?`<div class="acts"><button class="mk" data-n="${esc(r[1])}">コマンドを作る</button><button class="sh" data-n="${esc(r[1])}">リンクを共有</button></div>`:""}
     ${cat==="saved"&&window.orgCardHtml?orgCardHtml(r[1]):""}
     ${explain(r,v)}<details open><summary>使用例</summary>
       <div class="ex"><code class="syntax">${esc(v.example)}</code>${v.avail?`<button class="copy" data-c="${esc(v.example)}" data-n="${esc(r[1])}">コピー</button>`:""}</div>
-      <p class="ex-note">${esc(v.exdesc)}</p>
+      <p class="ex-note">${esc(FL.pipes(v.exdesc))}</p>
     </details>
   </article>`}).join(""):`<div class="empty">見つかりませんでした。別のキーワードで検索するか、カテゴリを「すべて」に戻してください。</div>`;
   if(window.afterRender)afterRender();
@@ -200,20 +200,20 @@ async function loadSample(){
   try{
     const r=await fetch(API_BASE+"/api/commands");if(!r.ok)throw 0;const j=await r.json();
     if(user)return;   // 取得中にログインしたら、そちらを使う
-    setCmds(j);sampleMode=true;BUNDLE={};bundlePlan=null;render();showSample();if(window.afterCommands)afterCommands();
+    setCmds(j);sampleMode=true;SELECTOR=null;BUNDLE={};bundlePlan=null;render();showSample();if(window.afterCommands)afterCommands();
   }catch(_){cmdError()}finally{sampleBusy=false}
 }
 async function fetchBundle(){
   if(bundleBusy||!user)return;bundleBusy=true;
   try{
     const r=await api("/api/commands",{method:"POST"});if(!r.ok)throw 0;
-    const j=await r.json();BUNDLE=j.contents||{};bundlePlan=j.plan;
-    const pack={...j};delete pack.contents;setCmds(pack);sampleMode=false;
+    const j=await r.json();BUNDLE=j.contents||{};bundlePlan=j.plan;SELECTOR=j.selector||null;if(SELECTOR)FL.addNames(SELECTOR.names);
+    const pack={...j};delete pack.contents;delete pack.selector;setCmds(pack);sampleMode=false;
     try{localStorage.setItem("mc_cmds",JSON.stringify(pack))}catch(_){}   // 有料の内容は、端末に保存しない（コマンド一覧だけ）
     render();showSample();if(window.afterCommands)afterCommands();
   }catch(_){cmdError()}finally{bundleBusy=false}
 }
-function clearCmds(){BUNDLE={};bundlePlan=null;try{localStorage.removeItem("mc_cmds")}catch(_){}}
+function clearCmds(){SELECTOR=null;BUNDLE={};bundlePlan=null;try{localStorage.removeItem("mc_cmds")}catch(_){}}
 
 // ===== API呼び出し・アイコン・メニュー =====
 async function api(path,opt={}){

@@ -114,12 +114,13 @@ function openBuilder(n){
   const r=rowOf(n);if(!r)return;
   const v=ev(r);if(!v.avail)return;
   bd={n,segs:FL.parseSyntax(v.syntax),vals:{},base:{},sel:{},text:"",ctx:{edition,name:n},errs:[]};
-  $("bd-title").textContent="/"+v.name+" を作る（"+edLabel(edition)+"）";$("bd-syn").textContent=v.syntax;
+  $("bd-title").textContent="/"+v.name+" を作る（"+edLabel(edition)+"）";$("bd-syn").textContent=FL.pipes(v.syntax);
   const f=$("bd-form");f.replaceChildren();
   const mkSelect=(opts,first)=>{const c=document.createElement("select"),o0=document.createElement("option");o0.value="";o0.textContent=first;c.append(o0);opts.forEach(o=>{const op=document.createElement("option");op.value=o;op.textContent=FL.optLabel(o);c.append(op)});return c};
   bd.segs.forEach((s,i)=>{
     if(s.t==="lit")return;
     const k=FL.paramKind(s.label,bd.ctx),wrap=document.createElement("div");wrap.className="bd-f";
+    if(k.entity&&typeof SELECTOR!=="undefined"&&SELECTOR)k.options=SELECTOR.types[edition];   // IRON以上は全モブ
     const lab=document.createElement("label"),sp=document.createElement("span");
     sp.textContent=(s.t==="rest"?"つづき（そのまま書きます）":s.label)+(s.t==="opt"?"　（省略できます）":"");lab.append(sp);
     let ctl;
@@ -134,11 +135,17 @@ function openBuilder(n){
       const ot=document.createElement("input");ot.type="text";ot.className="set-input bd-other";ot.hidden=true;ot.dataset.o=i;ot.placeholder=k.other;
       ot.autocapitalize="off";ot.autocomplete="off";ot.spellcheck=false;wrap.append(ot);
     }
-    if(k.selector){
+    // 絞り込みと全モブの一覧は、バックエンドが IRON 以上にだけ返す
+    const S=typeof SELECTOR!=="undefined"?SELECTOR:null;
+    if(k.selector&&!S){
+      const p=document.createElement("p");p.className="hint";p.textContent=RANKS.indexOf(typeof userPlan==="string"?userPlan:"COPPER")<RANKS.indexOf("IRON")?"🔒 モブの種類・タグ・名前の指定は、IRONプランから使えます。":"読み込み中です。少し待って、開き直してください。";wrap.append(p);
+    }else if(k.selector){
       const box=document.createElement("div");box.className="bd-sel";box.dataset.b=i;box.hidden=true;
       const add=(key,text,el)=>{const l=document.createElement("label"),t=document.createElement("span");t.textContent=text;el.className="set-input";el.dataset.si=i;el.dataset.sk=key;l.append(t,el);box.append(l)};
-      const ts=mkSelect(k.types,"指定しない");add("type","モブの種類（type）",ts);
-      for(const [key,text] of [["tag","タグ（tag）"],["name","名前（name）"]]){const x=document.createElement("input");x.type="text";x.placeholder="指定しない";x.autocapitalize="off";x.autocomplete="off";x.spellcheck=false;add(key,text,x)}
+      for(const [key,text] of S.fields){
+        if(key==="type"){add(key,text,mkSelect(S.types[edition],"指定しない"));continue}
+        const x=document.createElement("input");x.type="text";x.placeholder="指定しない";x.autocapitalize="off";x.autocomplete="off";x.spellcheck=false;add(key,text,x);
+      }
       wrap.append(box);
     }
     if(k.chips&&k.chips.length){
