@@ -1,6 +1,6 @@
 // サービスワーカー：①運営DMの通知（管理者・ユーザー）②オフラインで見られるように、ページとコマンド一覧を保存
 const V='mc-v2';   // v1 では、全コマンドのGETの応答を保存していたので、捨てる
-const CORE=['/','/styles.css','/featlib.js','/app.js','/qr.js','/pk.js','/crop.js','/features.js','/fonts.js','/Monocraft-Tight.ttf','/MinecraftFifty-Solid.otf','/icon-192.png','/manifest.webmanifest'];
+const CORE=['/','/styles.css','/featlib.js','/blocks.js','/app.js','/qr.js','/pk.js','/crop.js','/features.js','/fonts.js','/Monocraft-Tight.ttf','/MinecraftFifty-Solid.otf','/icon-192.png','/manifest.webmanifest'];
 self.addEventListener('install',e=>{
   self.skipWaiting();
   e.waitUntil(caches.open(V).then(c=>Promise.all(CORE.map(u=>c.add(u).catch(()=>{})))));   // 1つ失敗しても、ほかは保存する

@@ -113,42 +113,60 @@ let bd=null;
 function openBuilder(n){
   const r=rowOf(n);if(!r)return;
   const v=ev(r);if(!v.avail)return;
-  bd={n,segs:FL.parseSyntax(v.syntax),vals:{},base:{},sel:{},text:"",ctx:{edition,name:n},errs:[]};
+  if(!user){toast("コマンドを作るには、ログイン（無料）してください");return}
+  bd={n,syntax:v.syntax,ed:edition,vals:{},sel:{},token:"",left:null,used:false,text:"",errs:[],unfilled:0,segs:null,fields:[],ready:false};
   $("bd-title").textContent="/"+v.name+" を作る（"+edLabel(edition)+"）";$("bd-syn").textContent=FL.pipes(v.syntax);
-  const f=$("bd-form");f.replaceChildren();
-  const mkSelect=(opts,first)=>{const c=document.createElement("select"),o0=document.createElement("option");o0.value="";o0.textContent=first;c.append(o0);opts.forEach(o=>{const op=document.createElement("option");op.value=o;op.textContent=FL.optLabel(o);c.append(op)});return c};
-  bd.segs.forEach((s,i)=>{
-    if(s.t==="lit")return;
-    const k=FL.paramKind(s.label,bd.ctx),wrap=document.createElement("div");wrap.className="bd-f";
-    if(k.entity&&typeof SELECTOR!=="undefined"&&SELECTOR)k.options=SELECTOR.types[edition];   // IRON以上は全モブ
-    const lab=document.createElement("label"),sp=document.createElement("span");
-    sp.textContent=(s.t==="rest"?"つづき（そのまま書きます）":s.label)+(s.t==="opt"?"　（省略できます）":"");lab.append(sp);
+  $("bd-form").replaceChildren();$("bd-out").textContent="";$("bd-st").textContent="読み込み中です…";$("bd-copy").disabled=true;
+  $("builder").hidden=false;bdLoad();
+}
+// 選択肢は最初に1回だけ受け取り、覚えておく。組み立ては画面側
+const bdCache=new Map();
+async function bdLoad(){
+  const cur=bd;if(!cur)return;
+  const key=[user&&user.uid,typeof userPlan==="string"?userPlan:"",cur.ed,cur.n,cur.token].join("|");
+  try{
+    let j=bdCache.get(key);
+    if(!j){
+      const r=await api("/api/builder",{method:"POST",headers:jsonH,body:JSON.stringify({name:cur.n,ed:cur.ed,syntax:cur.syntax,token:cur.token})});
+      if(!r.ok)throw 0;j=await r.json();bdCache.set(key,j);
+    }
+    if(bd!==cur)return;
+    cur.segs=j.segs;cur.fields=j.fields;
+    if(!$("bd-form").children.length)bdRender(j.fields);
+    j.fields.forEach(bdFilters);bdUpdate();
+  }catch(_){if(bd===cur)$("bd-st").textContent="読み込めませんでした。通信を確認して、「やり直す」を押してください。"}
+}
+function bdUpdate(){
+  if(!bd||!bd.segs)return;
+  const vals={...bd.vals};
+  bd.fields.forEach(k=>{
+    if(!k.selector)return;
+    const v=String(vals[k.i]||""),base=/^@[sapren]$/.test(v)?v:"",box=$("bd-form").querySelector(`[data-s="${k.i}"] .bd-sel`);
+    if(box&&k.filters){
+      box.hidden=!base;box.querySelector('[data-sk="type"]').closest("label").hidden=!FL.canType(base);
+      box.parentNode.querySelector("p").textContent=(base?"":"先に @e などを選んでください。")+(bd.left!=null?"お試しは、あと"+bd.left+"回です。":"");
+    }
+    if(base&&k.filters)vals[k.i]=FL.selector(base,bd.sel[k.i]);
+  });
+  const b=FL.build(bd.segs,vals);
+  bdShow({text:b.text,parts:b.parts,unfilled:b.unfilled,errs:FL.validate(bd.segs,vals)});
+}
+const bdOption=(v,t)=>{const o=document.createElement("option");o.value=v;o.textContent=t;return o};
+const bdSelect=(pairs,first)=>{const c=document.createElement("select");c.append(bdOption("",first),...pairs.map(([v,t])=>bdOption(v,t)));return c};
+const bdText=(type,placeholder)=>{const x=document.createElement("input");x.type=type;x.placeholder=placeholder;x.autocapitalize="off";x.autocomplete="off";x.spellcheck=false;return x};
+function bdRender(fields){
+  const f=$("bd-form");
+  fields.forEach(k=>{
+    const i=k.i,wrap=document.createElement("div"),lab=document.createElement("label"),sp=document.createElement("span");wrap.className="bd-f";wrap.dataset.f=i;
+    sp.textContent=(k.t==="rest"?"つづき（そのまま書きます）":k.label)+(k.t==="opt"?"　（省略できます）":"");lab.append(sp);
     let ctl;
-    if(k.kind==="select")ctl=mkSelect(k.options,s.t==="req"?"選んでください":"なし");
-    else if(k.kind==="combo"){ctl=mkSelect(k.options,s.t==="req"?"選んでください":"なし");const op=document.createElement("option");op.value="__other";op.textContent="その他："+k.other;ctl.append(op)}
-    else{
-      ctl=document.createElement("input");ctl.type="text";ctl.placeholder=s.t==="rest"?"":s.label;
-      ctl.autocapitalize="off";ctl.autocomplete="off";ctl.spellcheck=false;if(k.kind==="number")ctl.inputMode="numeric";
-    }
+    if(k.kind==="select"||k.kind==="combo"){ctl=bdSelect(k.options,k.t==="req"?"選んでください":"なし");if(k.kind==="combo")ctl.append(bdOption("__other","その他："+k.other))}
+    else{ctl=bdText("text",k.t==="rest"?"":k.label);if(k.kind==="number")ctl.inputMode="numeric"}
     ctl.className="set-input";ctl.dataset.i=i;lab.append(ctl);wrap.append(lab);
-    if(k.kind==="combo"){
-      const ot=document.createElement("input");ot.type="text";ot.className="set-input bd-other";ot.hidden=true;ot.dataset.o=i;ot.placeholder=k.other;
-      ot.autocapitalize="off";ot.autocomplete="off";ot.spellcheck=false;wrap.append(ot);
-    }
-    // 絞り込みと全モブの一覧は、バックエンドが IRON 以上にだけ返す
-    const S=typeof SELECTOR!=="undefined"?SELECTOR:null;
-    if(k.selector&&!S){
-      const p=document.createElement("p");p.className="hint";p.textContent=RANKS.indexOf(typeof userPlan==="string"?userPlan:"COPPER")<RANKS.indexOf("IRON")?"🔒 モブの種類・タグ・名前の指定は、IRONプランから使えます。":"読み込み中です。少し待って、開き直してください。";wrap.append(p);
-    }else if(k.selector){
-      const box=document.createElement("div");box.className="bd-sel";box.dataset.b=i;box.hidden=true;
-      const add=(key,text,el)=>{const l=document.createElement("label"),t=document.createElement("span");t.textContent=text;el.className="set-input";el.dataset.si=i;el.dataset.sk=key;l.append(t,el);box.append(l)};
-      for(const [key,text] of S.fields){
-        if(key==="type"){add(key,text,mkSelect(S.types[edition],"指定しない"));continue}
-        const x=document.createElement("input");x.type="text";x.placeholder="指定しない";x.autocapitalize="off";x.autocomplete="off";x.spellcheck=false;add(key,text,x);
-      }
-      wrap.append(box);
-    }
-    if(k.chips&&k.chips.length){
+    if(k.kind==="combo"){const ot=bdText("text",k.other);ot.className="set-input bd-other";ot.hidden=true;ot.dataset.o=i;wrap.append(ot)}
+    if(k.blocks&&typeof MCB!=="undefined")bdBlocks(wrap,lab,ctl,k);
+    if(k.selector){const s=document.createElement("div");s.dataset.s=i;wrap.append(s)}
+    if(k.chips.length){
       const cd=document.createElement("div");cd.className="bd-chips";
       k.chips.forEach(c=>{const b=document.createElement("button");b.type="button";b.className="bd-chip";b.textContent=c;b.dataset.i=i;b.dataset.v=c;cd.append(b)});
       wrap.append(cd);
@@ -156,21 +174,57 @@ function openBuilder(n){
     const er=document.createElement("div");er.className="bd-err";er.dataset.e=i;er.hidden=true;wrap.append(er);
     f.append(wrap);
   });
-  $("builder").hidden=false;bdUpdate();
 }
-function bdUpdate(){
-  if(!bd)return;
-  const b=FL.build(bd.segs,bd.vals);bd.text=b.text;
-  $("bd-out").innerHTML=b.parts.map(p=>p.k==="no"?`<i class="no">${esc(p.v)}</i>`:p.k==="ok"?`<b class="ok">${esc(p.v)}</b>`:esc(p.v)).join("");
-  const errs=FL.validate(bd.segs,bd.vals,bd.ctx);bd.errs=errs;
-  const em=new Map(errs.map(e=>[String(e.i),e.msg]));
+// 全ブロックの選択肢（しぼりこみつき）
+function bdBlocks(wrap,lab,ctl,k){
+  const find=bdText("search","しぼりこみ（例：ガラス、stone）");find.className="set-input bd-find";wrap.insertBefore(find,lab);
+  const first=ctl.options[0],other=ctl.options[ctl.options.length-1];
+  MCB.load(bd.ed).then(list=>{
+    const known=new Map(list.map(b=>[b.id,b]));
+    const all=k.options.map(o=>o[0]).filter(x=>!known.has(x)).map(id=>({id,ja:""})).concat(list);
+    const fill=()=>{const cur=ctl.value,hit=MCB.search(all,find.value);
+      if(cur&&cur!=="__other"&&!hit.some(b=>b.id===cur))hit.unshift(known.get(cur)||{id:cur,ja:""});
+      ctl.replaceChildren(first,...hit.map(b=>bdOption(b.id,MCB.label(b))),other);ctl.value=cur};
+    find.addEventListener("input",e=>{e.stopPropagation();fill()});fill();
+  }).catch(()=>{find.placeholder="全ブロックを読み込めませんでした（下は一部です）";find.disabled=true});
+}
+// 対象の絞り込み欄：サーバーが許可したときだけ、欄の中身が届く
+function bdFilters(k){
+  if(!k.selector)return;
+  const host=$("bd-form").querySelector(`[data-s="${k.i}"]`);if(!host)return;
+  if(k.filters){
+    let box=host.querySelector(".bd-sel");
+    if(!box){
+      box=document.createElement("div");box.className="bd-sel";
+      k.filters.forEach(x=>{const l=document.createElement("label"),t=document.createElement("span"),el=x.options?bdSelect(x.options,"指定しない"):bdText("text","指定しない");t.textContent=x.text;el.className="set-input";el.dataset.si=k.i;el.dataset.sk=x.key;l.append(t,el);box.append(l)});
+      const note=document.createElement("p");note.className="hint";host.replaceChildren(box,note);
+    }
+  }else if(!host.children.length){
+    const btn=document.createElement("button"),msg=document.createElement("p");btn.type="button";btn.className="bk bd-try";btn.textContent="モブの種類・タグ・名前で指定する（お試し5回まで）";msg.className="hint";msg.textContent="IRONプランなら何回でも使えます。";
+    btn.addEventListener("click",async()=>{
+      const cur=bd;if(!cur||cur.used)return;
+      btn.disabled=true;msg.textContent="確認しています…";
+      try{
+        const r=await api("/api/selector",{method:"POST"});
+        if(r.status===403){btn.textContent="🔒 お試し5回を使いきりました";msg.textContent="IRONプランから、何回でも使えます。";return}
+        if(!r.ok)throw 0;const j=await r.json();if(bd!==cur)return;
+        cur.used=true;cur.token=j.token;cur.left=j.left;
+        $("bd-form").querySelectorAll("[data-s]").forEach(h=>h.replaceChildren());bdLoad();
+      }catch(_){btn.disabled=false;msg.textContent="使えませんでした。通信を確認してください。"}
+    });
+    host.append(btn,msg);
+  }
+}
+function bdShow(j){
+  bd.text=j.text;bd.errs=j.errs;bd.unfilled=j.unfilled;bd.ready=true;
+  $("bd-out").innerHTML=j.parts.map(p=>p.k==="no"?`<i class="no">${esc(p.v)}</i>`:p.k==="ok"?`<b class="ok">${esc(p.v)}</b>`:esc(p.v)).join("");
+  const em=new Map(j.errs.map(e=>[String(e.i),e.msg]));
   $("bd-form").querySelectorAll("[data-e]").forEach(el=>{const m=em.get(el.dataset.e);el.hidden=!m;el.textContent=m||""});
-  $("bd-copy").disabled=errs.length>0;
-  $("bd-st").textContent=errs.length?"エラー："+errs[0].msg:b.unfilled?`あと${b.unfilled}か所、入力すると完成します。`:"できました。コピーして使えます。";
-  bd.unfilled=b.unfilled;
+  $("bd-copy").disabled=j.errs.length>0;
+  $("bd-st").textContent=j.errs.length?"エラー："+j.errs[0].msg:j.unfilled?`あと${j.unfilled}か所、入力すると完成します。`:"できました。コピーして使えます。";
 }
 async function bdCopy(){
-  if(!bd)return;
+  if(!bd||!bd.ready)return;
   if(bd.errs&&bd.errs.length){toast(bd.errs[0].msg);return}
   let ok=false;try{await navigator.clipboard.writeText(bd.text);ok=true}catch(_){
     const t=document.createElement("textarea");t.value=bd.text;t.style.cssText="position:fixed;left:-9999px";document.body.appendChild(t);t.select();try{ok=document.execCommand("copy")}catch(_){}t.remove();
@@ -186,18 +240,15 @@ function bdSet(e){
       const ot=$("bd-form").querySelector(`[data-o="${d.i}"]`);
       if(t.value==="__other"){if(ot){ot.hidden=false;ot.focus();bd.vals[d.i]=ot.value}}
       else{if(ot)ot.hidden=true;bd.vals[d.i]=t.value}
-      const box=$("bd-form").querySelector(`[data-b="${d.i}"]`);
-      if(box){const base=t.value.startsWith("@")?t.value:"";bd.base[d.i]=base;box.hidden=!base;box.querySelector('[data-sk="type"]').closest("label").hidden=!FL.canType(base);if(base)bd.vals[d.i]=FL.selector(base,bd.sel[d.i])}
     }else bd.vals[d.i]=t.value;
-  }else if(d.si!==undefined){
-    (bd.sel[d.si]||(bd.sel[d.si]={}))[d.sk]=t.value;bd.vals[d.si]=FL.selector(bd.base[d.si]||"",bd.sel[d.si]);
-  }else if(d.o!==undefined)bd.vals[d.o]=t.value;
+  }else if(d.si!==undefined){(bd.sel[d.si]||(bd.sel[d.si]={}))[d.sk]=t.value}
+  else if(d.o!==undefined)bd.vals[d.o]=t.value;
   else return;
   bdUpdate();
 }
 $("bd-form").addEventListener("input",bdSet);$("bd-form").addEventListener("change",bdSet);
 $("bd-form").addEventListener("click",e=>{
-  const c=e.target.closest(".bd-chip");if(!c)return;
+  const c=e.target.closest(".bd-chip");if(!c||!bd)return;
   const ctl=$("bd-form").querySelector(`[data-i="${c.dataset.i}"].set-input`);ctl.value=c.dataset.v;bd.vals[c.dataset.i]=c.dataset.v;bdUpdate();
 });
 $("bd-copy").addEventListener("click",bdCopy);

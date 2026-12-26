@@ -15,71 +15,26 @@
     return s;
   }
   // 書式「/tp [対象] <x y z | 移動先の対象>」を、文字・必須<>・省略可[]・「…」に分ける
-  function parseSyntax(s){
-    const re=/<[^>]+>|\[[^\]]+\]|\.\.\./g,segs=[];let last=0,m;
-    while((m=re.exec(s))){
-      if(m.index>last)segs.push({t:"lit",v:s.slice(last,m.index)});
-      const tok=m[0];
-      if(tok==="...")segs.push({t:"rest",label:"つづき"});
-      else segs.push({t:tok[0]==="<"?"req":"opt",label:tok.slice(1,-1)});
-      last=m.index+tok.length;
+  function orderSaved(names,order){
+    const idx=new Map((order||[]).map((n,i)=>[n,i])),pos=new Map(names.map((n,i)=>[n,i]));
+    return names.slice().sort((a,b)=>{const ia=idx.has(a)?idx.get(a):1e9,ib=idx.has(b)?idx.get(b):1e9;return ia-ib||pos.get(a)-pos.get(b)});
+  }
+  // 表示中の並びで、n を1つ動かす（dir=-1 上へ／+1 下へ）。全体の order を返す
+  function moveInOrder(fullOrder,shown,n,dir){
+    const i=shown.indexOf(n),j=i+dir;if(i<0||j<0||j>=shown.length)return fullOrder;
+    const o=fullOrder.slice(),a=o.indexOf(n),b=o.indexOf(shown[j]);if(a<0||b<0)return fullOrder;
+    [o[a],o[b]]=[o[b],o[a]];return o;
+  }
+  // 使った回数・最後に使った時刻を、2つ合わせる（多いほう・新しいほうを残す）
+  function mergeUse(a,b){
+    const out={};
+    for(const src of [a||{},b||{}])for(const [n,u] of Object.entries(src)){
+      if(!u||typeof u!=="object")continue;
+      const o=out[n]||(out[n]={n:0,t:0});o.n=Math.max(o.n,u.n|0);o.t=Math.max(o.t,+u.t||0);
     }
-    if(last<s.length)segs.push({t:"lit",v:s.slice(last)});
-    return segs;
+    return out;
   }
-  // ---- 選択肢の一覧（コマンドを作る画面の「選ぶ」欄）----
-  const TARGETS=["@s","@a","@p","@r","@e"];
-  const EFFECTS=["speed","slowness","haste","mining_fatigue","strength","instant_health","instant_damage","jump_boost","nausea","regeneration","resistance","fire_resistance","water_breathing","invisibility","blindness","night_vision","hunger","weakness","poison","wither","health_boost","absorption","saturation","glowing","luck","unluck","dolphins_grace","hero_of_the_village","breath_of_the_nautilus","levitation","fatal_poison","conduit_power","slow_falling","bad_omen","village_hero","darkness","wind_charged","weaving","oozing","infested","raid_omen","trial_omen"];
-  const BE_EFFECTS=EFFECTS.filter(x=>!["glowing","luck","unluck","dolphins_grace","hero_of_the_village"].includes(x));
-  const EFFECTS_JE=EFFECTS.filter(x=>x!=="fatal_poison"&&x!=="village_hero");   // 版ごとに、ある効果・名前がちがう
-  const ENCHANTS=["protection","fire_protection","feather_falling","blast_protection","projectile_protection","respiration","aqua_affinity","thorns","depth_strider","frost_walker","binding","sharpness","smite","bane_of_arthropods","knockback","fire_aspect","looting","efficiency","silk_touch","unbreaking","fortune","power","punch","flame","infinity","luck_of_the_sea","lure","loyalty","impaling","riptide","channeling","multishot","piercing","quick_charge","soul_speed","swift_sneak","mending","vanishing"];
-  const ENCHANTS_JE=ENCHANTS.map(x=>x==="binding"?"binding_curse":x==="vanishing"?"vanishing_curse":x);
-  const ENTITIES=["zombie","skeleton","creeper","spider","enderman","cow","pig","sheep","chicken","wolf","cat","horse","iron_golem","ender_dragon","wither"];   // 無料ぶん。全モブの一覧はバックエンドから（IRON以上）
-  const BLOCKS=["air","stone","dirt","grass_block","cobblestone","oak_planks","oak_log","glass","water","lava","sand","gravel","obsidian","bedrock","tnt","torch","glowstone","sea_lantern","redstone_block","stone_bricks","bricks","quartz_block","white_wool","white_concrete","gold_block","iron_block","diamond_block","emerald_block","netherite_block","coal_block","copper_block","ice","snow_block","netherrack","end_stone","slime_block","honey_block","barrier"];
-  const ITEMS=["diamond","iron_ingot","gold_ingot","netherite_ingot","emerald","coal","stick","diamond_sword","diamond_pickaxe","diamond_axe","diamond_shovel","diamond_helmet","diamond_chestplate","diamond_leggings","diamond_boots","netherite_sword","netherite_pickaxe","bow","arrow","crossbow","trident","shield","elytra","totem_of_undying","golden_apple","enchanted_golden_apple","cooked_beef","bread","ender_pearl","firework_rocket","water_bucket","lava_bucket","torch","tnt","cobblestone","oak_planks"];
-  const GAMERULES_COMMON=["commandBlockOutput","doDaylightCycle","doEntityDrops","doFireTick","doImmediateRespawn","doInsomnia","doLimitedCrafting","doMobLoot","doMobSpawning","doTileDrops","doWeatherCycle","drowningDamage","fallDamage","fireDamage","freezeDamage","keepInventory","maxCommandChainLength","mobGriefing","naturalRegeneration","playersSleepingPercentage","randomTickSpeed","respawnBlocksExplode","sendCommandFeedback","spawnRadius"];
-  const GAMERULES={be:GAMERULES_COMMON.concat(["pvp","showCoordinates","tntExplodes","showDaysPlayed","functionCommandLimit"]),je:GAMERULES_COMMON.concat(["announceAdvancements","disableElytraMovementCheck","disableRaids","doPatrolSpawning","doTraderSpawning","doWardenSpawning","forgiveDeadPlayers","logAdminCommands","maxEntityCramming","reducedDebugInfo","spectatorsGenerateChunks","universalAnger"])};
-  const SLOTS={be:["slot.weapon.mainhand","slot.weapon.offhand","slot.armor.head","slot.armor.chest","slot.armor.legs","slot.armor.feet","slot.hotbar","slot.inventory","slot.enderchest"],je:["weapon.mainhand","weapon.offhand","armor.head","armor.chest","armor.legs","armor.feet","hotbar.0","inventory.0","enderchest.0"]};
-  const SOUND_SOURCES=["master","music","record","weather","block","hostile","neutral","player","ambient","voice"];
-  const NAMES={"cat":"ネコ","chicken":"ニワトリ","cow":"ウシ","creeper":"クリーパー","ender_dragon":"エンダードラゴン","enderman":"エンダーマン","horse":"ウマ","iron_golem":"アイアンゴーレム","pig":"ブタ","sheep":"ヒツジ","skeleton":"スケルトン","spider":"クモ","wither":"衰弱","wolf":"オオカミ","zombie":"ゾンビ","speed":"移動速度上昇","slowness":"移動速度低下","haste":"採掘速度上昇","mining_fatigue":"採掘速度低下","strength":"攻撃力上昇","instant_health":"即時回復","instant_damage":"即時ダメージ","jump_boost":"跳躍力上昇","nausea":"吐き気","regeneration":"再生能力","resistance":"耐性","fire_resistance":"火炎耐性","water_breathing":"水中呼吸","invisibility":"透明化","blindness":"盲目","night_vision":"暗視","hunger":"空腹","weakness":"弱体化","poison":"毒","health_boost":"体力増強","absorption":"衝撃吸収","saturation":"満腹度回復","glowing":"発光","luck":"幸運","unluck":"不運","dolphins_grace":"イルカの好意","hero_of_the_village":"村の英雄","village_hero":"村の英雄","breath_of_the_nautilus":"オウムガイの息吹","levitation":"浮遊","fatal_poison":"致死毒","conduit_power":"コンジットパワー","slow_falling":"落下速度低下","bad_omen":"不吉な予感","darkness":"暗闇","wind_charged":"蓄風","weaving":"巣張り","oozing":"滲出","infested":"虫食い","raid_omen":"襲撃の予兆","trial_omen":"試練の予兆","@s":"自分","@a":"全員","@p":"一番近いプレイヤー","@r":"ランダムなプレイヤー","@e":"すべてのエンティティ","@n":"一番近いエンティティ","true":"はい","false":"いいえ"};
-  const optLabel=o=>Object.prototype.hasOwnProperty.call(NAMES,o)?o+"（"+NAMES[o]+"）":o;
-  const PARTICLES={be:["minecraft:basic_flame_particle","minecraft:heart_particle","minecraft:totem_particle","minecraft:endrod","minecraft:villager_happy","minecraft:huge_explosion_emitter","minecraft:dragon_breath_trail","minecraft:redstone_wire_dust_particle"],je:["flame","heart","totem_of_undying","end_rod","happy_villager","explosion_emitter","dragon_breath","smoke","portal","cloud"]};
-  const SOUNDS={be:["random.levelup","random.orb","random.explode","note.pling","note.bell","mob.enderdragon.growl","ambient.weather.thunder"],je:["minecraft:entity.player.levelup","minecraft:entity.experience_orb.pickup","minecraft:entity.generic.explode","minecraft:block.note_block.pling","minecraft:entity.ender_dragon.growl","minecraft:entity.lightning_bolt.thunder"]};
-  const PLACES=["village","stronghold","mansion","monument","fortress","bastion_remnant","end_city","ancient_city","plains","desert","forest","jungle","swamp","taiga","mushroom_fields","cherry_grove"];
-  const FILLMODES=["replace","destroy","keep","hollow","outline"];
-  const BOOLS=["true","false"];
-  // 入力欄の種類：select＝選ぶだけ／combo＝選ぶ＋「その他（入力）」／number＝数字（範囲つき）／text＝文字（かんたん入力ボタンつき）
-  function paramKind(label,ctx){
-    ctx=ctx||{};const ed=ctx.edition==="je"?"je":"be",cmd=ctx.name||"",lab=String(label).trim();
-    const ascii=o=>/^[A-Za-z0-9_:.\-]+$/.test(o),opts=lab.split("|").map(x=>x.trim());
-    const simple=opts.length>=2&&opts.every(o=>o&&o.length<=24&&!/\s/.test(o));
-    const sel=o=>({kind:"select",options:o,chips:[]}),combo=(o,other)=>({kind:"combo",options:o,other:other||"ほかを入力",chips:[]});
-    if(lab==="強さ")return{kind:"number",min:0,max:255,label:"強さ",chips:[]};
-    if(lab==="秒"&&cmd==="effect")return{kind:"number",min:0,max:1000000,label:"秒",chips:[]};
-    if(lab==="効果"||lab==="効果名")return sel(ed==="je"?EFFECTS_JE:BE_EFFECTS);
-    if(lab==="エンチャント")return combo(ed==="je"?ENCHANTS_JE:ENCHANTS,"ほかの名前を入力");
-    if(lab==="エンティティ")return Object.assign(combo(ENTITIES,"ほかの名前を入力"),{entity:true});
-    if(lab==="ブロック")return combo(BLOCKS,"ほかの名前を入力");
-    if(lab==="アイテム")return combo(ITEMS,"ほかの名前を入力");
-    if(lab==="ルール名")return combo(GAMERULES[ed],"ほかのルール名を入力");
-    if(lab==="値"&&cmd==="gamerule")return combo(BOOLS,"数字を入力");
-    if(lab==="モード"&&cmd==="fill")return sel(FILLMODES);
-    if(lab==="スロット"&&cmd==="item")return combo(SLOTS[ed],"ほかを入力");
-    if(lab==="音源の種類")return sel(SOUND_SOURCES);
-    if(lab==="パーティクル非表示"||lab==="チーム別")return sel(BOOLS);
-    if(lab==="対象"||lab==="プレイヤー名")return Object.assign(combo(ed==="je"?TARGETS.concat("@n"):TARGETS,"プレイヤー名を入力"),{selector:true});
-    if(lab==="パーティクル")return combo(PARTICLES[ed],"ほかの名前を入力");
-    if(lab==="音")return combo(SOUNDS[ed],"ほかの名前を入力");
-    if(lab==="名前"&&cmd==="locate")return combo(PLACES,"ほかの名前を入力");
-    if(simple&&opts.every(ascii))return sel(opts);                       // 英数字だけの選択肢（true|false など）
-    if(simple)return combo(opts.filter(ascii),"数字などを入力");          // 「day|night|noon|midnight|数値」のような、選ぶ＋入力
-    let chips=[];
-    if(/対象|エンティティ/.test(lab))chips=chips.concat(TARGETS);
-    if(/^x\d? y\d? z\d?/.test(lab))chips=chips.concat(["~ ~ ~","~ ~1 ~","~ ~-1 ~"]);
-    else if(/^x\d? z\d?/.test(lab))chips=chips.concat(["~ ~"]);
-    return{kind:"text",options:[],chips:[...new Set(chips)]};
-  }
-  // 対象の絞り込み：@e[type=…,tag=…,name=…]。type は @a・@p には使えない
+  // コマンドの組み立てと入力チェック（選択肢と範囲はバックエンドから受け取る）
   const canType=b=>["@e","@r","@s","@n"].includes(b);
   function selector(base,f){
     f=f||{};if(!/^@[sapren]$/.test(base))return base;
@@ -91,12 +46,12 @@
     return a.length?base+"["+a.join(",")+"]":base;
   }
   // 入力のチェック：数字の欄が、整数で、範囲に入っているか
-  function validate(segs,vals,ctx){
+  function validate(segs,vals){
     const errs=[];
     segs.forEach((s,i)=>{
       if(s.t==="lit")return;
-      const k=paramKind(s.label,ctx),v=String(vals[i]==null?"":vals[i]).trim();
-      if(k.kind!=="number"||!v)return;
+      const k=s.num,v=String(vals[i]==null?"":vals[i]).trim();
+      if(!k||!v)return;
       if(!/^-?\d+$/.test(v)){errs.push({i,msg:k.label+"は、整数で入力してください"});return}
       const n=+v;
       if(n>k.max)errs.push({i,msg:k.label+"は"+k.max+"以下にしてください（入力：「"+v+"」）"});
@@ -126,25 +81,5 @@
     if(fixed.length&&trimmed!==text){const last=fixed[fixed.length-1];last.v=last.v.replace(/\s+$/,"");if(!last.v)fixed.pop()}
     return{text:trimmed,parts:fixed,unfilled};
   }
-  // 保存したコマンドの並び：order に書いてある順 → 残りは元の順
-  function orderSaved(names,order){
-    const idx=new Map((order||[]).map((n,i)=>[n,i])),pos=new Map(names.map((n,i)=>[n,i]));
-    return names.slice().sort((a,b)=>{const ia=idx.has(a)?idx.get(a):1e9,ib=idx.has(b)?idx.get(b):1e9;return ia-ib||pos.get(a)-pos.get(b)});
-  }
-  // 表示中の並びで、n を1つ動かす（dir=-1 上へ／+1 下へ）。全体の order を返す
-  function moveInOrder(fullOrder,shown,n,dir){
-    const i=shown.indexOf(n),j=i+dir;if(i<0||j<0||j>=shown.length)return fullOrder;
-    const o=fullOrder.slice(),a=o.indexOf(n),b=o.indexOf(shown[j]);if(a<0||b<0)return fullOrder;
-    [o[a],o[b]]=[o[b],o[a]];return o;
-  }
-  // 使った回数・最後に使った時刻を、2つ合わせる（多いほう・新しいほうを残す）
-  function mergeUse(a,b){
-    const out={};
-    for(const src of [a||{},b||{}])for(const [n,u] of Object.entries(src)){
-      if(!u||typeof u!=="object")continue;
-      const o=out[n]||(out[n]={n:0,t:0});o.n=Math.max(o.n,u.n|0);o.t=Math.max(o.t,+u.t||0);
-    }
-    return out;
-  }
-  g.FL={addNames:o=>Object.assign(NAMES,o),pipes:s=>String(s||"").replace(/ *\| */g," | "),canType,selector,optLabel,nz,tokens,hayOf,relevance,parseSyntax,paramKind,validate,build,orderSaved,moveInOrder,mergeUse};
+  g.FL={canType,selector,validate,build,pipes:s=>String(s||"").replace(/ *\| */g," | "),nz,tokens,hayOf,relevance,orderSaved,moveInOrder,mergeUse};
 })(typeof window!=="undefined"?window:globalThis);

@@ -19,7 +19,7 @@ const CATS={basic:["基本","var(--c-basic)"],item:["アイテム","var(--c-item
 let DATA=[];
 let EXPL={};
 let ALIAS={};   // 読み・別名（検索用）
-let SELECTOR=null,BUNDLE={},sampleMode=true,bundlePlan=null,bundleBusy=false,sampleBusy=false;   // BUNDLE＝買ったプランの有料の内容（ログイン直後にまとめて取得）
+let BUNDLE={},sampleMode=true,bundlePlan=null,bundleBusy=false,sampleBusy=false;   // BUNDLE＝買ったプランの有料の内容（ログイン直後にまとめて取得）
 let ED={};const ROWIDX=new Map();   // Java版・統合版の違い（行の番号 → {v,je,be}）
 let edition="be",showOther=false;   // 見ている版：be＝統合版／je＝Java版
 try{edition=localStorage.getItem("mc_ed")==="je"?"je":"be";showOther=localStorage.getItem("mc_edall")==="1"}catch(_){}
@@ -200,20 +200,20 @@ async function loadSample(){
   try{
     const r=await fetch(API_BASE+"/api/commands");if(!r.ok)throw 0;const j=await r.json();
     if(user)return;   // 取得中にログインしたら、そちらを使う
-    setCmds(j);sampleMode=true;SELECTOR=null;BUNDLE={};bundlePlan=null;render();showSample();if(window.afterCommands)afterCommands();
+    setCmds(j);sampleMode=true;BUNDLE={};bundlePlan=null;render();showSample();if(window.afterCommands)afterCommands();
   }catch(_){cmdError()}finally{sampleBusy=false}
 }
 async function fetchBundle(){
   if(bundleBusy||!user)return;bundleBusy=true;
   try{
     const r=await api("/api/commands",{method:"POST"});if(!r.ok)throw 0;
-    const j=await r.json();BUNDLE=j.contents||{};bundlePlan=j.plan;SELECTOR=j.selector||null;if(SELECTOR)FL.addNames(SELECTOR.names);
-    const pack={...j};delete pack.contents;delete pack.selector;setCmds(pack);sampleMode=false;
+    const j=await r.json();BUNDLE=j.contents||{};bundlePlan=j.plan;
+    const pack={...j};delete pack.contents;setCmds(pack);sampleMode=false;
     try{localStorage.setItem("mc_cmds",JSON.stringify(pack))}catch(_){}   // 有料の内容は、端末に保存しない（コマンド一覧だけ）
     render();showSample();if(window.afterCommands)afterCommands();
   }catch(_){cmdError()}finally{bundleBusy=false}
 }
-function clearCmds(){SELECTOR=null;BUNDLE={};bundlePlan=null;try{localStorage.removeItem("mc_cmds")}catch(_){}}
+function clearCmds(){BUNDLE={};bundlePlan=null;try{localStorage.removeItem("mc_cmds")}catch(_){}}
 
 // ===== API呼び出し・アイコン・メニュー =====
 async function api(path,opt={}){
