@@ -365,4 +365,4 @@ p .en-l,p .en-u,li .en-l,li .en-u,dd .en-l,dd .en-u,summary .en-l,summary .en-u,
 .bk.go,.bk.ok{font-family:"MC Eng","Hiragino Mincho ProN","Hiragino Mincho Pro","Noto Serif JP","Yu Mincho",YuMincho,serif;font-weight:700;color:#fff;text-shadow:1px 1px 0 rgba(0,0,0,.6)}
 .bd-sel{margin:6px 0 0;padding:8px 10px;border-left:4px solid var(--line)}.bd-sel label{display:block;margin:4px 0}
 .bsearch{border:2px solid var(--line);padding:10px 12px;margin:10px 0}.bsearch summary{cursor:pointer}.bsearch input{width:100%;margin-top:8px}
-#bres{max-height:320px;overflow:auto}.bitem{display:block;width:100%;text-align:left;background:none;color:inherit;border:0;border-bottom:1px solid var(--line);padding:8px 2px;font:inherit;overflow-wrap:anywhere}
+#bres{max-height:60vh;overflow:auto}.bitem{display:block;width:100%;text-align:left;background:none;color:inherit;border:0;border-bottom:1px solid var(--line);padding:8px 2px;font:inherit;overflow-wrap:anywhere}

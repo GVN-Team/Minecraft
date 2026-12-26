@@ -25,9 +25,9 @@
     st.textContent="読み込み中です…";
     let list;try{list=await load(e,kind)}catch(err){out.replaceChildren();if(err.message==="IRONプランから"){st.textContent="🔒 エンティティのIDは、IRONプランから調べられます。";return}st.textContent="読み込めませんでした（"+err.message+"）。ログインと通信を確認してください。";return}
     if(q!==$("bq").value||e!==ed()||kind!==($("bkind").value||"blocks"))return;
-    const hit=search(list,q),top=hit.slice(0,50);
-    st.textContent=(e==="je"?"Java版":"統合版")+"："+hit.length+"件"+(hit.length>50?"（先頭の50件）":"")+"。押すとIDをコピーします。";
-    out.replaceChildren(...top.map(b=>{const x=document.createElement("button");x.type="button";x.className="bitem";x.dataset.id=b.id;x.textContent=label(b);return x}));
+    const hit=search(list,q);
+    st.textContent=(e==="je"?"Java版":"統合版")+"："+hit.length+"件"+"。押すとIDをコピーします。";
+    out.replaceChildren(...hit.map(b=>{const x=document.createElement("button");x.type="button";x.className="bitem";x.dataset.id=b.id;x.textContent=label(b);return x}));
   }
   box.addEventListener("toggle",show);$("bq").addEventListener("input",show);$("bkind").addEventListener("change",show);
   const eds=$("ed");if(eds)eds.addEventListener("click",()=>setTimeout(show,0));
